@@ -1,0 +1,6 @@
+.DS_Store
+.claude/
+_old/
+BRIEF.md
+dist/
+node_modules/

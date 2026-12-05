@@ -723,10 +723,11 @@ body.edit #cross{display:block}
 #home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #homeGo{min-height:56px;min-width:220px;padding:0 32px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #homeGo[hidden],#homeF[hidden]{display:none}
-#homeF{display:grid;justify-items:center;gap:12px;width:min(100%,260px)}
+#homeF{display:grid;justify-items:center;gap:10px;width:min(100%,300px)}
+#homeOk{margin-top:6px}
 #homeF label{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage)}
-#homeP{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--sage);background:transparent;color:var(--stone);font:300 26px var(--serif);letter-spacing:.4em;text-align:center;padding:0 20px;outline:0}
-#homeP:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
+#homeP,#homeE{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--sage);background:transparent;color:var(--stone);font:300 18px var(--sans);letter-spacing:.04em;text-align:center;padding:0 20px;outline:0}
+#homeP:focus,#homeE:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
 #homeOk{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #homeM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);background:var(--stone);color:var(--deep);padding:10px 18px;border-radius:999px;font-weight:400;font-size:13px;letter-spacing:.08em;box-shadow:0 3px 12px var(--shade);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center}
@@ -823,7 +824,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 </style>
 </head>
 <body>
-<div id="home"><div class="home-in"><h1>Eashing Farm Shoot</h1><img class="crest" src="icons/crest.jpg" width="900" height="900" alt="Eashing Farm. Surrey, England. Driven game shoot."><button id="homeGo">Log in</button><form id="homeF" hidden><label for="homeP">Passcode</label><input id="homeP" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-describedby="homeM"><button id="homeOk">Enter</button><div id="homeM" role="status"></div></form></div></div>
+<div id="home"><div class="home-in"><h1>Eashing Farm Shoot</h1><img class="crest" src="icons/crest.jpg" width="900" height="900" alt="Eashing Farm. Surrey, England. Driven game shoot."><button id="homeGo">Log in</button><form id="homeF" hidden><label for="homeE">Email</label><input id="homeE" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="homeP">Password</label><input id="homeP" type="password" autocomplete="current-password" aria-describedby="homeM"><button id="homeOk">Log in</button><div id="homeM" role="status"></div></form></div></div>
 <div id="top">
   <button id="dprev" aria-label="Previous drive">‹</button>
   <select id="dsel" aria-label="Drive"></select>
@@ -858,15 +859,6 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 {
 const SP=["Pheasant","Partridge","Duck","Woodcock","Pigeon","Other"];
-{/* passcode gate: keeps casual visitors out. Only a hash of the code is kept here, and a device that has got it right once is remembered */
-  const g=id=>document.getElementById(id),hm=g("home"),PASS="1823b385043e65aca9d332f3a7e1f88070a2346ab75a4ae98e8f38e947fd9fa8",OK="shootday-pass";
-  const open=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400)};
-  const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("eashing-farm-shoot:"+t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-  const known=()=>{try{return localStorage.getItem(OK)===PASS}catch(e){return false}};
-  g("homeGo").onclick=()=>{if(known())return open();g("homeGo").hidden=true;g("homeF").hidden=false;g("homeP").focus()};
-  g("homeF").onsubmit=async e=>{e.preventDefault();const v=g("homeP").value.trim();if(!v)return;
-    if(await hash(v)===PASS){try{localStorage.setItem(OK,PASS)}catch(x){}g("homeP").blur();open()}
-    else{g("homeM").textContent="That passcode isn't right. Try again.";g("homeP").value="";g("homeP").focus()}}}
 const XT={bird:"Birds from here",pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
 const XS={bird:"",pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
 const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
@@ -877,7 +869,62 @@ const blank=()=>({name:"Shoot day",date:new Date().toISOString().slice(0,10),tar
   drives:Array.from({length:5},(_,i)=>({name:"Drive "+(i+1),notes:"",picked:"",pegs:{},extra:[]})),
   over:{},tally:{},checks:{},cur:0,log:[],layer:"sat",view:null});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
-const save=()=>{try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S));saveBad=false}catch(e){if(!saveBad){saveBad=true;setTimeout(()=>toast("Could not save on this phone. Download a backup now"),0)}}};
+const save=()=>{try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S));saveBad=false}catch(e){if(!saveBad){saveBad=true;setTimeout(()=>toast("Could not save on this phone. Download a backup now"),0)}}edited()};
+
+/* ---- sync: the day is kept in Supabase so every signed-in device shows the same pegs, guns and tallies ----
+   Each device still works from its own saved copy, so the app runs with no signal and catches up when it is back. */
+const SB_URL="https://kapmdidccqccothcwmqb.supabase.co",SB_KEY="sb_publishable_xUehDS4dldhbYwqXdMMEyg_Xsm-V4qr",SB_ROW="eashing",SK="shootday-sync";
+let Y;try{Y=JSON.parse(localStorage.getItem(SK))||{}}catch(e){Y={}}
+const ySave=()=>{try{localStorage.setItem(SK,JSON.stringify(Y))}catch(e){}};
+/* what is shared: everything except this device's own map view, map layer and current drive */
+const shared=()=>{const {view,layer,cur,...r}=S;return JSON.stringify(r)};
+const hasWork=()=>S.drives.some(d=>Object.keys(d.pegs).length||d.extra.length);
+let lastShared=shared(),syncing=false,syncT=null,syncMsg=Y.sess?"Waiting to sync":"Not signed in",firstRow=null;
+const setSync=m=>{if(m===syncMsg)return;syncMsg=m;const e=document.getElementById("syncMsg");if(e)e.textContent=m};
+function edited(){const now=shared();if(now===lastShared)return;lastShared=now;Y.edit=Date.now();ySave();clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+const api=(path,o={})=>fetch(SB_URL+path,{method:o.method||"GET",body:o.body,headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},o.tok?{Authorization:"Bearer "+o.tok}:{},o.headers||{})});
+const setSess=j=>{Y.sess={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:(j.user&&j.user.email)||(Y.sess&&Y.sess.email)||""};ySave()};
+async function signIn(email,pw){const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?"That email or password isn't right.":"Could not log in. Try again.");setSess(j)}
+async function token(){if(!Y.sess)return null;if(Date.now()<Y.sess.x-60000)return Y.sess.a;
+  const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:Y.sess.r})});
+  if(r.ok){setSess(await r.json());return Y.sess.a}
+  if(r.status===400||r.status===401){Y.sess=null;ySave();setSync("Signed out. Log in again to sync");toast("Log in again to sync")}
+  return null}
+async function push(t,mine){const r=await api("/rest/v1/shoot_state?on_conflict=id",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({id:SB_ROW,data:JSON.parse(mine)})});
+  if(!r.ok)throw new Error("push "+r.status);const row=(await r.json())[0];Y.base=mine;Y.at=row.updated_at;ySave()}
+function adopt(row,quiet){const d=row.data;if(!d||!d.guns||!d.drives)return;
+  S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1)});
+  lastShared=Y.base=shared();Y.at=row.updated_at;ySave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  draw();refresh();if(!quiet)toast("Updated from another device")}
+async function sync(){if(!SB_URL||syncing||!Y.sess)return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
+  syncing=true;try{const t=await token();if(!t)return;
+    const r=await api("/rest/v1/shoot_state?id=eq."+SB_ROW+"&select=data,updated_at",{tok:t});if(!r.ok)throw new Error("pull "+r.status);
+    const row=(await r.json())[0],mine=shared(),dirty=mine!==Y.base;
+    if(!row)await push(t,mine);                                   /* first device: its copy becomes the shared one */
+    else if(Y.base==null){                                         /* first sync on this device */
+      if(hasWork()){firstRow=row;askFirst();setSync("Choose which version to keep");return}
+      adopt(row,true)}
+    else if(row.updated_at!==Y.at){                                /* someone else has saved since we last synced */
+      if(dirty&&(Y.edit||0)>Date.parse(row.updated_at))await push(t,mine);
+      else{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest("#sheet"))return;adopt(row)}}
+    else if(dirty)await push(t,mine);
+    setSync("Up to date · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))
+  }catch(e){setSync("Could not reach the server. Will try again")}finally{syncing=false}}
+function askFirst(){openSheet("Sync this device",()=>`<p class="note">This device already has pegs or markers on it, and there is a shared version saved online. Which should be kept?</p>
+  <div class="stack"><button class="btn pri" data-first="cloud">Use the shared version</button><button class="btn" data-first="mine">Replace it with this device's version</button></div>
+  <p class="note">The one you don't choose is overwritten. Download a backup first from Save &amp; share if you are unsure.</p>`)}
+async function firstPick(k){const row=firstRow;firstRow=null;closeSheet();if(k==="cloud"&&row)adopt(row,true);else{Y.base="";Y.at=row?row.updated_at:null;Y.edit=Date.now();ySave()}sync()}
+setInterval(()=>{if(document.visibilityState==="visible")sync()},20000);
+addEventListener("online",sync);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync()});
+{/* home page: a device that is already signed in goes straight through, so it still opens with no signal */
+  const g=id=>document.getElementById(id),hm=g("home");
+  const open=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400);sync()};
+  g("homeGo").onclick=()=>{if(Y.sess||!SB_URL)return open();g("homeGo").hidden=true;g("homeF").hidden=false;g("homeE").focus()};
+  g("homeF").onsubmit=async e=>{e.preventDefault();const em=g("homeE").value.trim(),pw=g("homeP").value;if(!em||!pw)return;
+    g("homeM").textContent="Logging in";g("homeOk").disabled=true;
+    try{await signIn(em,pw);g("homeP").value="";g("homeP").blur();setSync("Waiting to sync");open()}
+    catch(x){g("homeM").textContent=navigator.onLine?x.message:"No signal. You need a connection to log in the first time."}
+    finally{g("homeOk").disabled=false}}}
 let saveBad=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1047,7 +1094,7 @@ function menu(tab){const d=S.cur,dv=D();
   <h3>By gun</h3><div class="scroll"><table><tr><th>Gun</th><th class="r">Birds</th><th class="r">Shots</th><th class="r">Per bird</th></tr>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="r">${r.b}</td><td class="r">${r.sh}</td><td class="r">${r.b?(r.sh/r.b).toFixed(1):"–"}</td></tr>`).join("")}</table></div>
   <h3>Game card</h3><pre>${esc(c.txt)}</pre><button class="btn pri" data-share="card">Share game card</button>`}
  if(tab==="day")return Object.entries(LISTS).map(([h,items])=>`<h3>${esc(h)}</h3><div class="chk">${items.map((it,i)=>`<label><input type="checkbox" data-k="${esc(h+i)}" ${S.checks[h+i]?"checked":""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("");
- if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Share and back up</h3><p class="note">Everything saves on this phone automatically. Use these to send pegs to the keeper or back up the day.</p>
+ if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Sync</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span>${Y.sess&&Y.sess.email?"<br>Signed in as "+esc(Y.sess.email):""}</p><div class="row" style="margin-bottom:18px"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="signOut">Sign out</button></div><h3>Share and back up</h3><p class="note">Everything saves on this phone and syncs to your other devices when there is signal. Use these to send pegs to the keeper or back up the day.</p>
   <div style="display:grid;gap:8px"><button class="btn pri" data-share="pegs">Share this drive's pegs (Google Maps links)</button>
   <button class="btn" id="kml">Download all pegs for Google My Maps (.kml)</button>
   <button class="btn" id="bk">Download backup of the whole day</button>
@@ -1130,6 +1177,9 @@ document.addEventListener("click",e=>{
   if(id==="undo"){const l=S.log.pop();if(!l)return toast("Nothing to undo");const t=T(l.g,l.d);if(l.k==="shots")t.shots=Math.max(0,t.shots-l.v);else t.sp[l.k]=Math.max(0,(t.sp[l.k]||0)-1);save();draw();refresh();toast("Undone")}
   if(id==="doDraw"){const p=Array.from({length:n()},(_,i)=>i+1);for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}S.guns.forEach((g,i)=>g.draw=p[i]);S.over={};save();draw();refresh();toast("Pegs drawn")}
   if(id==="kml")dl((S.name||"shoot").replace(/\W+/g,"-")+"-pegs.kml",kml(),"application/vnd.google-earth.kml+xml");
+  if(id==="syncNow"){setSync("Syncing");sync()}
+  if(id==="signOut")twice("so",()=>{save();Y={};ySave();location.reload()});
+  if(e.target.dataset.first){firstPick(e.target.dataset.first);return}
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
   if(id==="wipeA")twice("wa",()=>{S=blank();save();draw();refresh();toast("Day reset")});

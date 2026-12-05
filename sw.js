@@ -1,5 +1,5 @@
 /* Shoot Day service worker: the app opens with no signal, map tiles are served cache-first. */
-var VERSION = 'v3';                /* bump this whenever the app files change */
+var VERSION = 'v4';                /* bump this whenever the app files change */
 var SHELL = 'shell-' + VERSION;
 var VIEWED = 'tiles-viewed';       /* tiles seen while browsing the map, capped */
 var SAVED = 'tiles-saved';         /* tiles from "Download this area for offline", kept until removed */

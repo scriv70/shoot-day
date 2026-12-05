@@ -727,8 +727,15 @@ body.edit #cross{display:block}
 .crest .mono{font:300 46px var(--serif);fill:var(--stone)}.crest .ribt{font:400 11px var(--sans);letter-spacing:.3em;fill:var(--stone)}
 .crest .wreath{fill:var(--moss)}.crest .wreath .ln{stroke:var(--moss);stroke-width:1.2}
 #home h1{font:300 clamp(30px,9vw,40px)/1.1 var(--serif);margin:26px 0 10px;letter-spacing:.01em}
-#home p{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage);margin:0 0 44px}
+#home p{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage);margin:0 0 36px}
 #homeGo{min-height:56px;min-width:220px;padding:0 32px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+#homeGo[hidden],#homeF[hidden]{display:none}
+#homeF{display:grid;justify-items:center;gap:12px;width:min(100%,260px)}
+#homeF label{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage)}
+#homeP{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--sage);background:transparent;color:var(--stone);font:300 26px var(--serif);letter-spacing:.4em;text-align:center;padding:0 20px;outline:0}
+#homeP:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
+#homeOk{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+#homeM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);background:var(--stone);color:var(--deep);padding:10px 18px;border-radius:999px;font-weight:400;font-size:13px;letter-spacing:.08em;box-shadow:0 3px 12px var(--shade);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1}
 .leaflet-container{font-family:var(--sans)}
@@ -831,7 +838,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <g class="bird"><path d="M73 41 L82 36 Q86 30 92 33 Q97 36 95 43 Q97 46 105 46 Q116 45 125 46 L178 37 L127 55 Q121 65 106 65 Q92 65 88 55 Q86 49 86 45 L82 43Z"/><path class="ln" d="M101 64 V70 M110 64 V70"/><path class="cut" d="M86.5 46.5 Q91 47.5 95.5 45"/><circle class="eye" cx="86" cy="38" r="1.2"/></g>
 <path class="rib" d="M52 214 Q120 232 188 214 L188 236 Q120 254 52 236Z"/><path class="rib" d="M52 214 L36 208 L42 221 L36 232 L52 236Z M188 214 L204 208 L198 221 L204 232 L188 236Z"/>
 <path id="ribp" class="none" d="M56 232 Q120 249 184 232"/><text class="ribt"><textPath href="#ribp" startOffset="50%" text-anchor="middle">SURREY</textPath></text>
-</svg><h1>Eashing Farm Shoot</h1><p>Driven game</p><button id="homeGo">Log in</button></div></div>
+</svg><h1>Eashing Farm Shoot</h1><p>Driven game</p><button id="homeGo">Log in</button><form id="homeF" hidden><label for="homeP">Passcode</label><input id="homeP" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-describedby="homeM"><button id="homeOk">Enter</button><div id="homeM" role="status"></div></form></div></div>
 <div id="top">
   <button id="dprev" aria-label="Previous drive">‹</button>
   <select id="dsel" aria-label="Drive"></select>
@@ -866,7 +873,15 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 {
 const SP=["Pheasant","Partridge","Duck","Woodcock","Pigeon","Other"];
-{const hm=document.getElementById("home");document.getElementById("homeGo").onclick=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400)}}
+{/* passcode gate: keeps casual visitors out. Only a hash of the code is kept here, and a device that has got it right once is remembered */
+  const g=id=>document.getElementById(id),hm=g("home"),PASS="1823b385043e65aca9d332f3a7e1f88070a2346ab75a4ae98e8f38e947fd9fa8",OK="shootday-pass";
+  const open=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400)};
+  const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("eashing-farm-shoot:"+t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const known=()=>{try{return localStorage.getItem(OK)===PASS}catch(e){return false}};
+  g("homeGo").onclick=()=>{if(known())return open();g("homeGo").hidden=true;g("homeF").hidden=false;g("homeP").focus()};
+  g("homeF").onsubmit=async e=>{e.preventDefault();const v=g("homeP").value.trim();if(!v)return;
+    if(await hash(v)===PASS){try{localStorage.setItem(OK,PASS)}catch(x){}g("homeP").blur();open()}
+    else{g("homeM").textContent="That passcode isn't right. Try again.";g("homeP").value="";g("homeP").focus()}}}
 const XT={bird:"Birds from here",pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
 const XS={bird:"",pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
 const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();

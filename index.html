@@ -737,6 +737,11 @@ body.edit #cross{display:block}
 .pk.x{transform:translate(-50%,-16px)}
 .pk.x b{border-radius:6px;width:32px;height:32px;font:500 12px var(--sans);letter-spacing:.06em;color:var(--mk-ink);border-color:var(--mk-ink);box-shadow:0 3px 8px var(--shade-strong)}
 .pk.pick b{background:var(--mk-pick)}.pk.stop b{background:var(--mk-stop)}.pk.beat b{background:var(--mk-beat)}.pk.veh b{background:var(--mk-veh)}.pk.haz b{background:var(--warn)}
+.pk.x.beat{transform:translate(-50%,-11px)}
+.pk.x.beat b{width:22px;height:22px;box-sizing:border-box;border-radius:50%;font-size:0}
+.pk.x.beat b::after{inset:-13px}
+.end{position:relative;transform:translate(-50%,-50%);width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:var(--stone);border:3px solid var(--mk-beat);box-shadow:0 1px 4px var(--shade-strong);cursor:grab}
+.end::after{content:"";position:absolute;inset:-14px;border-radius:50%}
 .pk.bird b{border-radius:50%;background:var(--sage);color:var(--deep);border-color:var(--deep)}
 .pk b svg,.chev svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chev{transform:translate(-50%,-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--deep);color:var(--stone);box-shadow:0 1px 4px var(--shade-strong)}
@@ -887,6 +892,8 @@ const bear=(a,b)=>{const dy=(b[0]-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(a[
 const pegMid=()=>{const pp=Object.values(D().pegs);return pp.length?[pp.reduce((a,p)=>a+p[0],0)/pp.length,pp.reduce((a,p)=>a+p[1],0)/pp.length]:null};
 /* where a bird marker's flight line ends: its own aim if set, otherwise the middle of the peg line */
 const birdEnd=(x,cen)=>x.br!=null?dest(x.lat,x.lng,x.br,x.len||(cen?Math.max(bear([x.lat,x.lng],cen).len,30):120)):cen;
+/* the beaters' line: centred on its marker, lying across the line of flight to the pegs unless set by hand */
+const beatLine=(x,cen)=>{const br=x.br!=null?x.br:cen?(bear([x.lat,x.lng],cen).br+90)%360:90,len=x.len||100;return{br,len,ends:[dest(x.lat,x.lng,br,len/2),dest(x.lat,x.lng,br+180,len/2)]}};
 function icon(cls,num,label,raw){return L.divIcon({className:"",iconSize:[0,0],html:`<div class="pk ${cls}"><b>${raw||esc(num)}</b><span>${esc(label)}</span></div>`})}
 function draw(){
   grp.clearLayers();const d=S.cur,dv=D();
@@ -908,6 +915,11 @@ function draw(){
         if(edit){const h=L.marker(end,{draggable:true,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="aim">${arrow(deg)}</div>`})}).addTo(grp);
           h.on("dragend",()=>{const ll=h.getLatLng(),b=bear([x.lat,x.lng],[ll.lat,ll.lng]);x.br=b.br;x.len=Math.max(b.len,10);save();toast("Flight line set");setTimeout(()=>{draw();refresh()},0)})}}
       raw=arrow(deg)}
+    if(x.t==="beat"){const bl=beatLine(x,cen);
+      L.polyline(bl.ends,{color:cv("--stone"),weight:10,opacity:.9,interactive:false}).addTo(grp);
+      L.polyline(bl.ends,{color:cv("--mk-beat"),weight:6,interactive:false}).addTo(grp);
+      if(edit)bl.ends.forEach((e,k)=>{const h=L.marker(e,{draggable:true,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="end"></div>'})}).addTo(grp);
+        h.on("dragend",()=>{const ll=h.getLatLng(),nw=[ll.lat,ll.lng],o=bl.ends[1-k],b=k?bear(nw,o):bear(o,nw);x.br=b.br;x.len=Math.max(b.len,20);x.lat=+((nw[0]+o[0])/2).toFixed(6);x.lng=+((nw[1]+o[1])/2).toFixed(6);save();toast("Beaters' line "+x.len+" m");setTimeout(()=>{draw();refresh()},0)})})}
     const m=L.marker([x.lat,x.lng],{icon:icon("x "+x.t+(sel==="e"+i?" sel":""),XS[x.t],x.t==="bird"&&x.note?x.note:XT[x.t]+(x.note?": "+x.note:""),raw),draggable:edit}).addTo(grp);
     m.on("click",()=>{sel="e"+i;draw();openExtra(i);reveal([x.lat,x.lng])});
     m.on("dragend",()=>{const ll=m.getLatLng();x.lat=+ll.lat.toFixed(6);x.lng=+ll.lng.toFixed(6);save();setTimeout(draw,0)})});
@@ -965,8 +977,9 @@ function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
     return h})}
 function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="${x.t==="bird"?"e.g. Game cover, top of the bank":"e.g. Dave and two dogs"}"></div>
   ${x.t==="bird"?`<div class="f" style="margin-top:14px"><label>Direction of flight</label><div class="row"><button class="btn" style="flex:1" data-turn="${i}:-10">Turn left</button><button class="btn" style="flex:1" data-turn="${i}:10">Turn right</button></div>${x.br!=null?`<button class="btn" style="width:100%" data-turn="${i}:0">Point at the pegs</button>`:""}<div class="note">${x.br!=null?"Set by hand.":"Pointing at the middle of the pegs."} With Edit on, drag the ring at the end of the line to aim it or change its length.</div></div>`:""}
+  ${x.t==="beat"?`<div class="f" style="margin-top:14px"><label>Beaters' line: ${beatLine(x,pegMid()).len} m</label><div class="row"><button class="btn" style="flex:1" data-bl="${i}:S">Shorter</button><button class="btn" style="flex:1" data-bl="${i}:G">Longer</button></div><div class="row"><button class="btn" style="flex:1" data-bl="${i}:L">Turn left</button><button class="btn" style="flex:1" data-bl="${i}:R">Turn right</button></div><div class="note">With Edit on, drag either end of the line to stretch, shorten or turn it. Drag the middle to move it.</div></div>`:""}
   <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a><button class="btn" data-rm="e${i}">Remove</button></div>`})}
-$("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on. “Birds from here” draws a flight line to the pegs.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
+$("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on. “Birds from here” draws a flight line to the pegs. “Beaters” draws a line you can stretch and turn.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
 
 /* ---- menu ---- */
 const TABS=[["where","Who's where"],["team","Team & draw"],["rot","Rotation"],["bag","Bag"],["day","Checklist"],["data","Save & share"]];
@@ -1073,6 +1086,10 @@ document.addEventListener("click",e=>{
     if(S.log.length>500)S.log.shift();save();draw();refresh();return}
   const ax=e.target.closest("[data-addx]");
   if(ax){const ll=edit||!me?[map.getCenter().lat,map.getCenter().lng]:me;D().extra.push({t:ax.dataset.addx,lat:+ll[0].toFixed(6),lng:+ll[1].toFixed(6),note:""});save();closeSheet();draw();toast(XT[ax.dataset.addx]+" added");return}
+  const bl=e.target.closest("[data-bl]");
+  if(bl){const [i,k]=bl.dataset.bl.split(":"),x=D().extra[+i];if(!x)return;buzz();const c=beatLine(x,pegMid());x.br=c.br;x.len=c.len;
+    if(k==="S")x.len=Math.max(20,x.len-20);else if(k==="G")x.len=Math.min(2000,x.len+20);else x.br=(x.br+(k==="L"?-10:10)+360)%360;
+    save();draw();refresh();return}
   const tn=e.target.closest("[data-turn]");
   if(tn){const [i,k]=tn.dataset.turn.split(":").map(Number),x=D().extra[i];if(!x)return;buzz();
     if(!k){delete x.br;delete x.len}

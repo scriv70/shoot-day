@@ -722,14 +722,18 @@ body.edit #cross{display:block}
 .crest{display:block;width:min(100%,430px,58vh);height:auto;margin-bottom:28px;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent);mask-composite:intersect}
 #home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #homeGo{min-height:56px;min-width:220px;padding:0 32px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
-#homeGo[hidden],#homeF[hidden]{display:none}
-#homeF{display:grid;justify-items:center;gap:10px;width:min(100%,300px)}
-#homeOk{margin-top:6px}
-#homeF label{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage)}
-#homeP,#homeE{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--sage);background:transparent;color:var(--stone);font:300 18px var(--sans);letter-spacing:.04em;text-align:center;padding:0 20px;outline:0}
-#homeP:focus,#homeE:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
-#homeOk{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
-#homeM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
+#homeGo[hidden],#homeF[hidden],#homeG[hidden],#homeSw[hidden]{display:none}
+#homeSw{margin-top:14px;min-height:48px;padding:0 16px;background:none;border:0;color:var(--sage);font:400 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+body.gunmode #bHere,body.gunmode #bCross,body.gunmode #bMark,body.gunmode #fLock{display:none}
+body.gunmode #bar{grid-template-columns:1.6fr 1fr}
+#bMine{display:none}body.gunmode #bMine{display:block}
+#homeF,#homeG{display:grid;justify-items:center;gap:10px;width:min(100%,300px)}
+#homeOk,#homeGo2{margin-top:6px}
+#homeF label,#homeG label{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage)}
+#homeP,#homeE,#homeN,#homeK{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--sage);background:transparent;color:var(--stone);font:300 18px var(--sans);letter-spacing:.04em;text-align:center;padding:0 20px;outline:0}
+#homeP:focus,#homeE:focus,#homeN:focus,#homeK:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
+#homeOk,#homeGo2{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+#homeM,#homeGM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
 .slot{margin-bottom:12px}.slot select{margin-top:6px;width:100%}
 .lib{margin-top:10px;border-top:1px solid var(--line)}.lib>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lib span{flex:1;min-width:0}.lib b{display:block;font:400 17px var(--serif)}.lib small{color:var(--mut);font-size:13px}
@@ -800,7 +804,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:4
 .sp button{min-height:62px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--green);font-size:12px;font-weight:400;letter-spacing:.1em;text-transform:uppercase}
 .sp button span{display:block;font:300 22px var(--serif);letter-spacing:0;text-transform:none}
 .sp button:active,.shot .btn:active,.tabs button:active{transform:scale(.97)}
-.gun{display:grid;grid-template-columns:30px minmax(0,1fr) 76px;gap:6px;align-items:center;margin-bottom:6px}
+.gun{display:grid;grid-template-columns:30px minmax(0,1fr) 62px 84px;gap:6px;align-items:center;margin-bottom:6px}
 .gun .n{font:300 20px var(--serif);color:var(--mut);text-align:center}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}th{font-size:11px;color:var(--mut);font-weight:400;letter-spacing:.12em;text-transform:uppercase}
@@ -827,7 +831,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 </style>
 </head>
 <body>
-<div id="home"><div class="home-in"><h1>Eashing Farm Shoot</h1><img class="crest" src="icons/crest.jpg" width="900" height="900" alt="Eashing Farm. Surrey, England. Driven game shoot."><button id="homeGo">Log in</button><form id="homeF" hidden><label for="homeE">Email</label><input id="homeE" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="homeP">Password</label><input id="homeP" type="password" autocomplete="current-password" aria-describedby="homeM"><button id="homeOk">Log in</button><div id="homeM" role="status"></div></form></div></div>
+<div id="home"><div class="home-in"><h1>Eashing Farm Shoot</h1><img class="crest" src="icons/crest.jpg" width="900" height="900" alt="Eashing Farm. Surrey, England. Driven game shoot."><button id="homeGo">Log in</button><form id="homeG" hidden><label for="homeN">Your name</label><input id="homeN" type="text" autocomplete="off" autocapitalize="words" spellcheck="false"><label for="homeK">PIN</label><input id="homeK" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="homeGM"><button id="homeGo2">Log in</button><div id="homeGM" role="status"></div></form><form id="homeF" hidden><label for="homeE">Email</label><input id="homeE" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="homeP">Password</label><input id="homeP" type="password" autocomplete="current-password" aria-describedby="homeM"><button id="homeOk">Log in</button><div id="homeM" role="status"></div></form><button id="homeSw" type="button" hidden>Organiser log in</button></div></div>
 <div id="top">
   <button id="dprev" aria-label="Previous drive">‹</button>
   <select id="dsel" aria-label="Drive"></select>
@@ -849,6 +853,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
   <button class="pri" id="bHere">Peg where I stand</button>
   <button id="bCross">Peg at crosshair</button>
   <button id="bMark">Add marker</button>
+  <button class="pri" id="bMine">Log my shots</button>
   <button id="bMenu">Menu</button>
 </div>
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh"><h2 id="shT"></h2><button id="shX" aria-label="Close">✕</button></div><div class="tabs" id="shTabs"></div><div class="sb" id="shB"></div></div>
@@ -884,7 +889,7 @@ const blank=()=>({name:"Shoot day",date:new Date().toISOString().slice(0,10),tar
   drives:Array.from({length:5},(_,i)=>({name:"Drive "+(i+1),notes:"",picked:"",pegs:{},extra:[]})),
   over:{},tally:{},checks:{},cur:0,log:[],layer:"sat",view:null});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
-const save=()=>{try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S));saveBad=false}catch(e){if(!saveBad){saveBad=true;setTimeout(()=>toast("Could not save on this phone. Download a backup now"),0)}}edited()};
+let dead=false;const save=()=>{if(dead)return;try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S));saveBad=false}catch(e){if(!saveBad){saveBad=true;setTimeout(()=>toast("Could not save on this phone. Download a backup now"),0)}}edited()};
 
 /* ---- sync: the day is kept in Supabase so every signed-in device shows the same pegs, guns and tallies ----
    Each device still works from its own saved copy, so the app runs with no signal and catches up when it is back. */
@@ -892,11 +897,49 @@ const SB_URL="https://kapmdidccqccothcwmqb.supabase.co",SB_KEY="sb_publishable_x
 let Y;try{Y=JSON.parse(localStorage.getItem(SK))||{}}catch(e){Y={}}
 const ySave=()=>{try{localStorage.setItem(SK,JSON.stringify(Y))}catch(e){}};
 /* what is shared: everything except this device's own map view, map layer and current drive */
-const shared=()=>{const {view,layer,cur,...r}=S;return JSON.stringify(r)};
+const shared=()=>{const {view,layer,cur,tally,log,...r}=S;return JSON.stringify(r)};
 const hasWork=()=>S.drives.some(d=>Object.keys(d.pegs).length||d.extra.length);
 let lastShared=shared(),syncing=false,syncT=null,syncMsg=Y.sess?"Waiting to sync":"Not signed in",firstRow=null;
 const setSync=m=>{if(m===syncMsg)return;syncMsg=m;const e=document.getElementById("syncMsg");if(e)e.textContent=m};
-function edited(){const now=shared();if(now===lastShared)return;lastShared=now;Y.edit=Date.now();ySave();clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+function edited(){const now=shared(),td=Y.twipe||Object.keys(Y.td||{}).length;if(now===lastShared&&!td)return;if(now!==lastShared){lastShared=now;Y.edit=Date.now()}ySave();clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+/* ---- shots and birds: one row per gun per drive in their own table, so a gun logging on their phone and the organiser logging on theirs never overwrite each other ---- */
+const tk=k=>{(Y.td=Y.td||{})[k]=1};
+const tKeep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest("#sheet"))};
+const tCanon=o=>JSON.stringify(Object.keys(o).sort().map(k=>{const t=o[k]||{},sp=SP.filter(x=>t.sp&&t.sp[x]).map(x=>x+t.sp[x]).join();return (t.shots||sp)?k+":"+(t.shots||0)+":"+sp:""}).filter(Boolean));
+function tMerge(rows,force){const td=Y.td||{},nx={};
+  Object.keys(rows).forEach(k=>{if(!td[k])nx[k]={shots:+rows[k].shots||0,sp:rows[k].sp||{}}});
+  Object.keys(S.tally).forEach(k=>{if(td[k])nx[k]=S.tally[k]});
+  const ch=tCanon(nx)!==tCanon(S.tally);if(ch&&!force&&typing())return;
+  if(ch)S.tally=nx;if(ch||force){tKeep();draw();refresh()}}
+async function tallySync(t){
+  if(Y.twipe){const r=await api("/rest/v1/shoot_tally?k=neq.-",{method:"DELETE",tok:t});if(!r.ok)throw new Error("tally wipe "+r.status);Y.twipe=0;ySave()}
+  const keys=Object.keys(Y.td||{});
+  if(keys.length){const row=k=>{const c=S.tally[k]||{};return{k,shots:c.shots||0,sp:c.sp||{}}},sent=keys.map(row);
+    const r=await api("/rest/v1/shoot_tally?on_conflict=k",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(sent)});if(!r.ok)throw new Error("tally push "+r.status);
+    sent.forEach(x=>{if(JSON.stringify(row(x.k))===JSON.stringify(x))delete Y.td[x.k]});ySave()}
+  const r=await api("/rest/v1/shoot_tally?select=k,shots,sp",{tok:t});if(!r.ok)throw new Error("tally pull "+r.status);
+  const rows={};(await r.json()).forEach(x=>rows[x.k]=x);tMerge(rows)}
+/* ---- guns: log in with a name and the PIN the organiser gave them. They read the day and write only their own shots ---- */
+const rpc=(fn,b)=>api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
+async function gunIn(name,pin){const r=await rpc("gun_enter",{p_name:name,p_pin:pin});if(!r.ok)throw new Error("Could not log in. Try again.");const j=await r.json();if(!j)throw new Error("That name or PIN isn't right.");return j}
+function gunTake(j){const d=j.data;if(!d||!d.guns||!d.drives)return;Y.gun.g=j.g;ySave();const was=shared();
+  S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
+  const ch=shared()!==was;lastShared=shared();tMerge(j.tally||{},ch)}
+function gunOut(msg){dead=true;try{localStorage.removeItem(KEY)}catch(e){}Y=msg?{msg}:{};ySave();location.reload()}
+async function gunSync(){if(syncing)return;if(!navigator.onLine){setSync("No signal. Your shots are saved here and will send later");return}
+  syncing=true;try{const G=Y.gun;
+    for(const k of Object.keys(Y.td||{})){const [kg,kd]=k.split("-").map(Number);if(kg!==G.g){delete Y.td[k];continue}
+      const t=S.tally[k]||{shots:0,sp:{}},snap=JSON.stringify(t);
+      const r=await rpc("gun_log",{p_name:G.name,p_pin:G.pin,p_drive:kd,p_shots:t.shots||0,p_sp:t.sp||{}});if(!r.ok)throw new Error("log "+r.status);
+      if((await r.json())!==true)break;
+      if(JSON.stringify(S.tally[k]||{shots:0,sp:{}})===snap)delete Y.td[k]}
+    ySave();
+    const r=await rpc("gun_enter",{p_name:G.name,p_pin:G.pin});if(!r.ok)throw new Error("enter "+r.status);const j=await r.json();
+    if(!j){gunOut("Your name or PIN has changed. Ask the organiser, then log in again.");return}
+    gunTake(j);setSync("Up to date · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))
+  }catch(e){setSync("Could not reach the server. Will try again")}finally{syncing=false}}
+if(Y.gun)document.body.classList.add("gunmode");
 const api=(path,o={})=>fetch(SB_URL+path,{method:o.method||"GET",body:o.body,headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},o.tok?{Authorization:"Bearer "+o.tok}:{},o.headers||{})});
 const setSess=j=>{Y.sess={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:(j.user&&j.user.email)||(Y.sess&&Y.sess.email)||""};ySave()};
 async function signIn(email,pw){const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?"That email or password isn't right.":"Could not log in. Try again.");setSess(j)}
@@ -908,11 +951,12 @@ async function token(){if(!Y.sess)return null;if(Date.now()<Y.sess.x-60000)retur
 async function push(t,mine){const r=await api("/rest/v1/shoot_state?on_conflict=id",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({id:SB_ROW,data:JSON.parse(mine)})});
   if(!r.ok)throw new Error("push "+r.status);const row=(await r.json())[0];Y.base=mine;Y.at=row.updated_at;ySave()}
 function adopt(row,quiet){const d=row.data;if(!d||!d.guns||!d.drives)return;
-  S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1)});
+  S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
   lastShared=Y.base=shared();Y.at=row.updated_at;ySave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   draw();refresh();if(!quiet)toast("Updated from another device")}
-async function sync(){if(!SB_URL||syncing||!Y.sess)return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
+async function sync(){if(Y.gun)return gunSync();if(!SB_URL||syncing||!Y.sess)return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
   syncing=true;try{const t=await token();if(!t)return;
+    await tallySync(t);
     const r=await api("/rest/v1/shoot_state?id=eq."+SB_ROW+"&select=data,updated_at",{tok:t});if(!r.ok)throw new Error("pull "+r.status);
     const row=(await r.json())[0],mine=shared(),dirty=mine!==Y.base;
     if(!row)await push(t,mine);                                   /* first device: its copy becomes the shared one */
@@ -934,7 +978,15 @@ addEventListener("online",sync);document.addEventListener("visibilitychange",()=
 {/* home page: a device that is already signed in goes straight through, so it still opens with no signal */
   const g=id=>document.getElementById(id),hm=g("home");
   const open=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400);sync()};
-  g("homeGo").onclick=()=>{if(Y.sess||!SB_URL)return open();g("homeGo").hidden=true;g("homeF").hidden=false;g("homeE").focus()};
+  const guns=v=>{g("homeGo").hidden=true;g("homeG").hidden=!v;g("homeF").hidden=v;g("homeSw").hidden=false;g("homeSw").textContent=v?"Organiser log in":"Gun log in"};
+  g("homeGo").onclick=()=>{if(Y.sess||Y.gun||!SB_URL)return open();guns(true);g("homeN").focus()};
+  g("homeSw").onclick=()=>{const v=g("homeG").hidden;guns(v);g(v?"homeN":"homeE").focus()};
+  if(Y.msg){guns(true);g("homeGM").textContent=Y.msg;delete Y.msg;ySave()}
+  g("homeG").onsubmit=async e=>{e.preventDefault();const nm=g("homeN").value.trim(),pin=g("homeK").value.trim();if(!nm||!pin)return;
+    g("homeGM").textContent="Logging in";g("homeGo2").disabled=true;
+    try{const j=await gunIn(nm,pin);Y={gun:{name:nm,pin,g:j.g}};ySave();S.tally={};S.log=[];document.body.classList.add("gunmode");gunTake(j);g("homeK").value="";g("homeK").blur();setSync("Up to date");open();go(S.cur)}
+    catch(x){g("homeGM").textContent=navigator.onLine?x.message:"No signal. You need a connection to log in the first time."}
+    finally{g("homeGo2").disabled=false}};
   g("homeF").onsubmit=async e=>{e.preventDefault();const em=g("homeE").value.trim(),pw=g("homeP").value;if(!em||!pw)return;
     g("homeM").textContent="Logging in";g("homeOk").disabled=true;
     try{await signIn(em,pw);g("homeP").value="";g("homeP").blur();setSync("Waiting to sync");open()}
@@ -1012,7 +1064,7 @@ function draw(){
 }
 function header(){
   $("dsel").innerHTML=S.drives.map((x,i)=>`<option value="${i}" ${i===S.cur?"selected":""}>${esc(x.name)} (${i+1}/${S.drives.length})</option>`).join("");
-  let tb=0;S.drives.forEach((_,d)=>tb+=dBag(d));$("bagpill").textContent="Bag "+tb;
+  let tb=0;S.drives.forEach((_,d)=>{if(Y.gun){const t=S.tally[Y.gun.g+"-"+d];if(t)tb+=birds(t)}else tb+=dBag(d)});$("bagpill").textContent="Bag "+tb;
   const next=nextPeg();$("bHere").textContent=next?"Peg "+next+" where I stand":"All pegs placed";
   $("bCross").textContent=next?"Peg "+next+" at crosshair":"Peg at crosshair";
   $("bHere").disabled=$("bCross").disabled=!next;
@@ -1056,11 +1108,11 @@ function tallyHTML(g){const d=S.cur,t=T(g,d);return `<div class="tal"><span><b>$
   <div class="sp">${SP.map(s=>`<button data-a="bird" data-g="${g}" data-s="${s}">${s}<span>${t.sp[s]||0}</span></button>`).join("")}</div>`}
 function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
   openSheet("Peg "+p,()=>{const r=g<0?"P":role(g,d);let h=`<div class="note" style="margin-bottom:6px">${g<0?"No gun on this peg":esc(S.guns[g].name)+" · "+roleTxt[r]}${me&&pt?" · "+Math.round(dist(me,pt))+" m from you":""}</div>`;
-    if(g>=0&&r==="P")h+=tallyHTML(g);
+    if(g>=0&&r==="P"&&(!Y.gun||g===Y.gun.g))h+=tallyHTML(g);
     if(pt)h+=`<div class="row" style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${pt[0]},${pt[1]}&travelmode=walking" target="_blank" rel="noopener">Walk me there (Google Maps)</a>
-      <button class="btn" data-rm="p${p}">Remove peg</button></div><div class="note">Drag the peg on the map while Edit is on to move it.</div>`;
+      ${Y.gun?"":`<button class="btn" data-rm="p${p}">Remove peg</button>`}</div>${Y.gun?"":`<div class="note">Drag the peg on the map while Edit is on to move it.</div>`}`;
     return h})}
-function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="${x.t==="bird"?"e.g. Game cover, top of the bank":"e.g. Dave and two dogs"}"></div>
+function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";if(Y.gun)return `${x.note?`<p class="note">${esc(x.note)}</p>`:""}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a>`;return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="${x.t==="bird"?"e.g. Game cover, top of the bank":"e.g. Dave and two dogs"}"></div>
   ${x.t==="bird"?`<div class="f" style="margin-top:14px"><label>Direction of flight</label><div class="row"><button class="btn" style="flex:1" data-turn="${i}:-10">Turn left</button><button class="btn" style="flex:1" data-turn="${i}:10">Turn right</button></div>${x.br!=null?`<button class="btn" style="width:100%" data-turn="${i}:0">Point at the pegs</button>`:""}<div class="note">${x.br!=null?"Set by hand.":"Pointing at the middle of the pegs."} With Edit on, drag the ring at the end of the line to aim it or change its length.</div></div>`:""}
   ${x.t==="beat"?`<div class="f" style="margin-top:14px"><label>Beaters' line: ${beatLine(x,pegMid()).len} m</label><div class="row"><button class="btn" style="flex:1" data-bl="${i}:S">Shorter</button><button class="btn" style="flex:1" data-bl="${i}:G">Longer</button></div><div class="row"><button class="btn" style="flex:1" data-bl="${i}:L">Turn left</button><button class="btn" style="flex:1" data-bl="${i}:R">Turn right</button></div><div class="note">With Edit on, drag either end of the line to stretch, shorten or turn it. Drag the middle to move it.</div></div>`:""}
   <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a><button class="btn" data-rm="e${i}">Remove</button></div>`})}
@@ -1069,13 +1121,15 @@ $("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at yo
 /* ---- menu ---- */
 const TABS=[["where","Who's where"],["team","Team & draw"],["rot","Rotation"],["bag","Bag"],["day","Checklist"],["data","Save & share"]];
 /* plain line icons, drawn in the text colour */
-const ICON={where:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+const GTABS=[["me","My card"],["where","Who's where"],["rot","Rotation"],["data","Map & log out"]];
+const ICON={me:'<circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/>',where:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
  team:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.3A5.6 5.6 0 0 1 21 20"/>',
  rot:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>',
  bag:'<path d="M5 5v14M9.5 5v14M14 5v14M18.5 5v14M3 16.5l18-9"/>',
  day:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5.5-6.5"/>',
  data:'<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'};
-$("bMenu").onclick=()=>openSheet(S.name||"Shoot day",menu,TABS,"where");
+$("bMenu").onclick=()=>openSheet(S.name||"Shoot day",menu,Y.gun?GTABS:TABS,"where");
+$("bMine").onclick=()=>openSheet(S.name||"Shoot day",menu,GTABS,"me");
 const LISTS={
  "Before the guns arrive":["Keeper walk-round: drives, pegs out and numbered","Beaters, pickers-up, loaders and dog handlers confirmed","Radios charged and channel agreed","First aid kit, defib location and nearest A&E noted","Game cart, crates and hooks ready; larder space ready","Peg draw ready","Elevenses and lunch confirmed; transport between drives","Insurance and certificates checked for guest guns"],
  "Safety briefing":["Start and end signals. Never load before, unload straight after","Safe arc: no shooting down the line, no low birds, sky behind every shot","Where the stops, pickers-up and beaters are on every drive","Ground game today: yes or no. Foxes: yes or no","Woodcock, hen-only or cock-only rules","Walking guns: unloaded over obstacles, only shoot forward of the line","Back guns: only birds well back and high, never towards the line","Mark your birds; tell pickers-up where runners fell","Guns broken and slipped between drives and in vehicles","No alcohol until guns are put away"],
@@ -1084,24 +1138,34 @@ const LISTS={
 function cardTxt(){let off=0,sh=0,b=0,sp={};S.drives.forEach((_,d)=>{const x=sumD(d);off+=dBag(d);sh+=x.sh;b+=x.b;SP.forEach(s=>sp[s]=(sp[s]||0)+(x.sp[s]||0))});
   const dt=S.date?new Date(S.date+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"";
   return {off,sh,b,txt:`${S.name}\n${dt}\n${n()} guns, ${S.drives.length} drives\n\n`+S.drives.map((dv,d)=>`${dv.name}: ${dBag(d)}${dv.notes?" ("+dv.notes+")":""}`).join("\n")+`\n\nSpecies: ${SP.filter(s=>sp[s]).map(s=>s+" "+sp[s]).join(", ")||"none logged"}\nTOTAL BAG: ${off} head (${brace(off)})${S.target?", target "+S.target:""}\nCartridges: ${sh}${b?" · "+(sh/b).toFixed(1)+" per bird":""}\n\nTeam: ${S.guns.map(g=>g.name).join(", ")}`}}
-function menu(tab){const d=S.cur,dv=D();
+function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
+ if(gm&&tab==="me"){const g=gm.g;if(!S.guns[g])return '<p class="note">You are not on the team list for this day. Ask the organiser.</p>';
+  const p=peg(g,d),r=role(g,d),sp={};let ts=0,tb=0;
+  const rows=S.drives.map((x,dd)=>{const t=S.tally[g+"-"+dd]||{shots:0,sp:{}},b=birds(t),rr=role(g,dd);ts+=t.shots;tb+=b;SP.forEach(k=>{if(t.sp[k])sp[k]=(sp[k]||0)+t.sp[k]});return `<tr><td>${esc(x.name)}</td><td class="r">${rr==="P"?peg(g,dd):rr}</td><td class="r">${t.shots}</td><td class="r">${b}</td></tr>`}).join("");
+  return `<div class="note" style="margin-bottom:6px">${esc(S.guns[g].name)} · ${esc(dv.name)} · ${r==="P"?"Peg "+p:roleTxt[r]}</div>${tallyHTML(g)}
+  <div class="row" style="margin-top:12px"><button class="btn" id="undo" style="flex:1">Undo last</button><button class="btn" data-goto="${p}" style="flex:1">Show my peg</button></div>
+  <h3>My day</h3><div class="scroll"><table><tr><th>Drive</th><th class="r">Peg</th><th class="r">Shots</th><th class="r">Birds</th></tr>${rows}<tr><td>Total</td><td></td><td class="r">${ts}</td><td class="r">${tb}</td></tr></table></div>
+  <p class="note" style="margin-top:10px">${SP.filter(k=>sp[k]).map(k=>k+" "+sp[k]).join(", ")||"No birds logged yet."}</p><p class="note">Use the arrows at the top to change drive. Your shots save on this phone and reach the organiser when there is signal.</p>`}
+ if(gm&&tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Your login</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span><br>Logged in as ${esc(S.guns[gm.g]?S.guns[gm.g].name:gm.name)}</p><div class="row"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="gunOut">Log out</button></div>`;
+ if(gm&&tab!=="where"&&tab!=="rot")return "";
  if(tab==="where"){const order=S.guns.map((_,g)=>g).sort((a,b)=>peg(a,d)-peg(b,d)),x=sumD(d);
-  return `<div class="stats"><div class="stat big"><div class="num">${dBag(d)}</div><small>${esc(dv.name)} bag</small></div><div class="stat"><div class="num">${x.sh}</div><small>Cartridges this drive</small></div></div>
-  <div class="where">${order.map(g=>{const p=peg(g,d),r=role(g,d),pt=dv.pegs[p];return `<button data-goto="${p}"><b>${r==="P"?p:r}</b><span>${esc(S.guns[g].name)}<small>${r!=="P"?roleTxt[r]+", peg "+p+" empty":pt?(me?Math.round(dist(me,pt))+" m away":"On map"):'<span class="warn">Peg not on map yet</span>'}${S.tally[g+"-"+d]?" · "+birds(S.tally[g+"-"+d])+" down":""}</small></span></button>`}).join("")}</div>
+  return `<div class="stats"><div class="stat big"><div class="num">${gm?(mt?birds(mt):0):dBag(d)}</div><small>${gm?"My birds · "+esc(dv.name):esc(dv.name)+" bag"}</small></div><div class="stat"><div class="num">${gm?(mt?mt.shots:0):x.sh}</div><small>${gm?"My shots this drive":"Cartridges this drive"}</small></div></div>
+  <div class="where">${order.map(g=>{const p=peg(g,d),r=role(g,d),pt=dv.pegs[p];return `<button data-goto="${p}"><b>${r==="P"?p:r}</b><span>${esc(S.guns[g].name)}<small>${r!=="P"?roleTxt[r]+", peg "+p+" empty":pt?(me?Math.round(dist(me,pt))+" m away":"On map"):'<span class="warn">Peg not on map yet</span>'}${S.tally[g+"-"+d]?" · "+birds(S.tally[g+"-"+d])+" down":""}</small></span></button>`}).join("")}</div>${gm?"":`
   <div class="row" style="margin-top:12px"><div class="f"><label>Pickers-up count (official drive bag)</label><input data-pick type="number" inputmode="numeric" value="${esc(dv.picked)}" placeholder="Blank uses gun tally"></div></div>
   <div class="f"><label>Drive notes</label><input data-dnote value="${esc(dv.notes)}"></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="undo">Undo last tally</button><select id="copyFrom" style="flex:1"><option value="">Copy pegs from another drive…</option>${S.drives.map((x,i)=>i===d?"":`<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div><div class="row"><button class="btn" id="libOne">Save this drive</button>${lib().length?`<select id="libPick" style="flex:1"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`}
+  <div class="row" style="margin-top:10px"><button class="btn" id="undo">Undo last tally</button><select id="copyFrom" style="flex:1"><option value="">Copy pegs from another drive…</option>${S.drives.map((x,i)=>i===d?"":`<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div><div class="row"><button class="btn" id="libOne">Save this drive</button>${lib().length?`<select id="libPick" style="flex:1"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`}`}
  if(tab==="team"){const seen={};S.guns.forEach(g=>seen[g.draw]=(seen[g.draw]||0)+1);const dup=Object.keys(seen).filter(k=>seen[k]>1);
   return `<div class="row"><div class="f"><label>Shoot</label><input data-s="name" value="${esc(S.name)}"></div><div class="f"><label>Date</label><input data-s="date" type="date" value="${esc(S.date)}"></div><div class="f"><label>Bag target</label><input data-s="target" type="number" inputmode="numeric" value="${esc(S.target)}"></div></div>
   <div class="row"><div class="f"><label>Guns</label><select data-ng>${Array.from({length:15},(_,i)=>i+2).map(v=>`<option ${v===n()?"selected":""}>${v}</option>`).join("")}</select></div>
   <div class="f"><label>Drives</label><select data-nd>${Array.from({length:10},(_,i)=>i+1).map(v=>`<option ${v===S.drives.length?"selected":""}>${v}</option>`).join("")}</select></div>
   <div class="f"><label>Move each drive</label><select data-s="rule">${[["2","Up 2"],["3","Up 3"],["1","Up 1"],["-2","Down 2"],["0","Stay put"]].map(([v,l])=>`<option value="${v}" ${S.rule===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
   <div class="f" style="margin-bottom:12px"><label>Alternating guns</label><select data-s="walk">${[["none","Everyone stands every drive"],["W","Odd draws walk drives 1,3,5; evens 2,4,6"],["B","Odd draws back-gun drives 1,3,5; evens 2,4,6"]].map(([v,l])=>`<option value="${v}" ${S.walk===v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <h3>Team (name and drawn peg)</h3>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><input data-gd="${i}" type="number" inputmode="numeric" min="1" max="${n()}" value="${g.draw}"></div>`).join("")}
+  <h3>Team (name, drawn peg, PIN)</h3>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><input data-gd="${i}" type="number" inputmode="numeric" min="1" max="${n()}" value="${g.draw}" aria-label="Drawn peg"><input data-gp="${i}" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="PIN" value="${esc(g.pin||"")}"></div>`).join("")}
   <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
+  <h3>Gun logins</h3><p class="note">A gun with a PIN can log in with their name, exactly as written above, and that PIN. They see the drives and pegs and log their own shots and birds. They cannot change anything else. Clear a PIN to remove their access.</p><button class="btn" id="pinAll" style="width:100%">Give every gun a PIN</button>
   <h3>Today's drives</h3><p class="note">In the order you will shoot them. ${lib().length?"Pick a saved drive to load its pegs and markers into that slot.":"Save your drives below and you can load them into any slot on another day."}</p>${S.drives.map((x,i)=>`<div class="f slot"><label>Drive ${i+1}</label><input data-dn="${i}" value="${esc(x.name)}">${lib().length?`<select data-ld="${i}"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`).join("")}<h3>Saved drives</h3><p class="note">Your whole ground, kept from one shoot day to the next: peg positions, beaters' lines and where the birds come from. Resetting the day does not remove them.</p><button class="btn" id="libAll" style="width:100%">Save all of today's drives</button>${lib().length?`<div class="lib">${lib().map((x,k)=>`<div><span><b>${esc(x.name)}</b><small>${Object.keys(x.pegs).length} pegs, ${x.extra.length} markers</small></span><button class="btn" data-lrm="${k}">Remove</button></div>`).join("")}</div>`:'<p class="note">No saved drives yet.</p>'}`}
- if(tab==="rot")return `<p class="note">Tap a cell to switch standing, walking (W) and back gun (B).</p><div class="scroll"><table class="rot"><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
+ if(tab==="rot")return `<p class="note">${gm?"Where everyone stands on each drive. W is walking, B is back gun.":"Tap a cell to switch standing, walking (W) and back gun (B)."}</p><div class="scroll"><table class="rot"><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
  if(tab==="bag"){const c=cardTxt(),pct=S.target?Math.min(100,Math.round(c.off/S.target*100)):0;
   const rows=S.guns.map((g,i)=>{let sh=0,b=0;S.drives.forEach((_,dd)=>{const t=S.tally[i+"-"+dd];if(t){sh+=t.shots;b+=birds(t)}});return{g,sh,b}}).sort((a,b)=>b.b-a.b);
   return `<div class="stats"><div class="stat big"><div class="num">${c.off}</div><small>Total bag · ${brace(c.off)}${S.target?" · "+pct+"% of "+esc(S.target):""}</small></div><div class="stat"><div class="num">${c.sh}</div><small>Cartridges${c.b?" · "+(c.sh/c.b).toFixed(1)+"/bird":""}</small></div></div>
@@ -1165,10 +1229,11 @@ let armed=null;const twice=(id,fn)=>{if(armed===id){armed=null;fn()}else{armed=i
 
 document.addEventListener("click",e=>{
   const a=e.target.closest("[data-a]");
-  if(a){const g=+a.dataset.g,d=S.cur,t=T(g,d);buzz();
+  if(a){const g=+a.dataset.g,d=S.cur;if(Y.gun&&g!==Y.gun.g)return;const t=T(g,d);buzz();tk(g+"-"+d);
     if(a.dataset.a==="shot"){t.shots++;S.log.push({g,d,k:"shots",v:1})}else if(a.dataset.a==="shot2"){t.shots+=2;S.log.push({g,d,k:"shots",v:2})}
     else{const s=a.dataset.s;t.sp[s]=(t.sp[s]||0)+1;S.log.push({g,d,k:s,v:1});toast(S.guns[g].name+": "+s)}
     if(S.log.length>500)S.log.shift();save();draw();refresh();return}
+  if(Y.gun&&e.target.closest("[data-addx],[data-bl],[data-turn],[data-rm],[data-c]"))return;
   const ax=e.target.closest("[data-addx]");
   if(ax){const ll=edit||!me?[map.getCenter().lat,map.getCenter().lng]:me;D().extra.push({t:ax.dataset.addx,lat:+ll[0].toFixed(6),lng:+ll[1].toFixed(6),note:""});save();closeSheet();draw();toast(XT[ax.dataset.addx]+" added");return}
   const bl=e.target.closest("[data-bl]");
@@ -1189,15 +1254,17 @@ document.addEventListener("click",e=>{
   const sh=e.target.closest("[data-share]");
   if(sh){if(sh.dataset.share==="card")share(cardTxt().txt);else{const d=S.cur;share(`${S.name}: ${S.drives[d].name} pegs\n`+Object.entries(D().pegs).sort((a,b)=>a[0]-b[0]).map(([p,pt])=>{const g=gunAt(+p,d);return `Peg ${p}${g>=0?" "+S.guns[g].name:""}: https://maps.google.com/?q=${pt[0]},${pt[1]}`}).join("\n"))}return}
   const id=e.target.id;
-  if(id==="undo"){const l=S.log.pop();if(!l)return toast("Nothing to undo");const t=T(l.g,l.d);if(l.k==="shots")t.shots=Math.max(0,t.shots-l.v);else t.sp[l.k]=Math.max(0,(t.sp[l.k]||0)-1);save();draw();refresh();toast("Undone")}
+  if(id==="undo"){const l=S.log.pop();if(!l)return toast("Nothing to undo");const t=T(l.g,l.d);if(l.k==="shots")t.shots=Math.max(0,t.shots-l.v);else t.sp[l.k]=Math.max(0,(t.sp[l.k]||0)-1);tk(l.g+"-"+l.d);save();draw();refresh();toast("Undone")}
   if(id==="doDraw"){const p=Array.from({length:n()},(_,i)=>i+1);for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}S.guns.forEach((g,i)=>g.draw=p[i]);S.over={};save();draw();refresh();toast("Pegs drawn")}
   if(id==="kml")dl((S.name||"shoot").replace(/\W+/g,"-")+"-pegs.kml",kml(),"application/vnd.google-earth.kml+xml");
   if(id==="syncNow"){setSync("Syncing");sync()}
   if(id==="signOut")twice("so",()=>{save();Y={};ySave();location.reload()});
   if(e.target.dataset.first){firstPick(e.target.dataset.first);return}
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
-  if(id==="wipeT")twice("wt",()=>{S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
-  if(id==="wipeA")twice("wa",()=>{const L=S.lib;S=blank();if(L)S.lib=L;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  if(id==="wipeT")twice("wt",()=>{Y.twipe=1;Y.td={};S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
+  if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib;S=blank();if(L)S.lib=L;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  if(id==="gunOut")twice("go",()=>gunOut());
+  if(id==="pinAll"){let k=0;S.guns.forEach(g=>{if(!g.pin){g.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);k++}});save();refresh();toast(k?k+(k===1?" PIN set":" PINs set"):"Every gun already has a PIN")}
   if(id==="libOne"){const dv=D();if(!hasMarks(dv))return toast("Nothing on this drive to save yet");const was=libAt(dv.name)>=0;libPut(dv);save();refresh();toast(dv.name+(was?" updated in saved drives":" saved"))}
   if(id==="libAll"){const ds=S.drives.filter(hasMarks);if(!ds.length)return toast("No drives with pegs to save yet");ds.forEach(libPut);save();refresh();toast(ds.length+(ds.length===1?" drive saved":" drives saved"))}
   if(e.target.dataset.lrm!=null){const k=+e.target.dataset.lrm,nm=lib()[k]&&lib()[k].name;twice("lrm"+k,()=>{lib().splice(k,1);save();refresh();toast(nm+" removed from saved drives")});return}
@@ -1207,14 +1274,15 @@ document.addEventListener("click",e=>{
   if(id==="offStop")OFF.stop=true;
   if(id==="offWipe")twice("ow",async()=>{await caches.delete(SAVED);OFF.phase="idle";await offCount();toast("Downloaded map removed")});
 });
-document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;
+document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;if(Y.gun)return;
+  if(ds.gp!=null){const v=el.value.replace(/\D/g,"").slice(0,6);if(v!==el.value)el.value=v;if(v)S.guns[+ds.gp].pin=v;else delete S.guns[+ds.gp].pin;save();return}
   if(ds.s){S[ds.s]=el.value;if(ds.s==="walk")S.over={};save();draw();if(el.tagName==="SELECT")refresh();if(ds.s==="name")$("shT").textContent=el.value}
   else if(ds.gn!=null){S.guns[+ds.gn].name=el.value;save();draw()}
   else if(ds.dn!=null){S.drives[+ds.dn].name=el.value;save();header()}
   else if(ds.xn!=null){D().extra[+ds.xn].note=el.value;save();draw()}
   else if(ds.pick!=null){D().picked=el.value;save();header()}
   else if(ds.dnote!=null){D().notes=el.value;save()}});
-document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
+document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(Y.gun)return;
   if(ds.gd!=null){S.guns[+ds.gd].draw=Math.min(n(),Math.max(1,+el.value||1));save();draw();refresh()}
   if(ds.ng!=null){const k=+el.value;while(S.guns.length<k)S.guns.push({name:"Gun "+(S.guns.length+1),draw:S.guns.length+1});S.guns.length=k;save();draw();refresh()}
   if(ds.nd!=null){const k=+el.value;while(S.drives.length<k)S.drives.push({name:"Drive "+(S.drives.length+1),notes:"",picked:"",pegs:{},extra:[]});S.drives.length=k;S.cur=Math.min(S.cur,k-1);save();draw();refresh()}
@@ -1222,7 +1290,7 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
   if(ds.ld!=null&&el.value!==""){libLoad(+ds.ld,+el.value);return}
   if(el.id==="libPick"&&el.value!==""){libLoad(S.cur,+el.value);return}
   if(el.id==="copyFrom"&&el.value!==""){const a=S.drives[+el.value];D().pegs=JSON.parse(JSON.stringify(a.pegs||{}));D().extra=JSON.parse(JSON.stringify(a.extra||[]));save();draw();refresh();toast("Pegs copied from "+a.name)}
-  if(el.id==="rs"&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v.guns||!v.drives)throw 0;S=v;save();draw();refresh();toast("Backup restored")}catch(x){toast("That file isn't a shoot backup")}};r.readAsText(el.files[0])}});
+  if(el.id==="rs"&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v.guns||!v.drives)throw 0;S=v;S.tally=S.tally||{};S.log=S.log||[];Y.twipe=1;Y.td={};Object.keys(S.tally).forEach(tk);save();draw();refresh();toast("Backup restored")}catch(x){toast("That file isn't a shoot backup")}};r.readAsText(el.files[0])}});
 
 /* keep screen awake during the day */
 let wl=null;const wake=async()=>{try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}};
@@ -1237,7 +1305,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 offCount();
 
 draw();
-if(!Object.keys(D().pegs).length)setTimeout(()=>toast("Walk to peg 1 and tap “Peg 1 where I stand”"),800);
+if(!Y.gun&&!Object.keys(D().pegs).length)setTimeout(()=>toast("Walk to peg 1 and tap “Peg 1 where I stand”"),800);
 }
 </script>
 </body>

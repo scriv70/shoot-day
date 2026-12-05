@@ -716,6 +716,19 @@ body.edit #cross{display:block}
 .fab{width:52px;height:52px;border-radius:50%;border:0;background:var(--stone);color:var(--green);box-shadow:0 2px 10px var(--shade);font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:grid;place-items:center;line-height:1.1;padding:2px}
 .fab.on{background:var(--green);color:var(--stone)}
 #gps{position:absolute;left:calc(var(--sl) + 10px);top:12px;z-index:950;max-width:calc(100% - 92px);background:var(--pill);color:var(--stone);border-radius:999px;padding:5px 11px;font-size:11px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home{position:fixed;inset:0;z-index:9000;background:var(--deep);color:var(--stone);display:grid;place-items:center;padding:calc(var(--st) + 20px) 24px calc(var(--sb) + 20px);text-align:center;overflow:auto;transition:opacity .35s}
+#home.off{opacity:0;pointer-events:none}
+.home-in{display:grid;justify-items:center}
+.crest{width:min(62vw,250px);height:auto;fill:var(--stone);stroke:none}
+.crest .ln{fill:none;stroke:var(--stone);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.crest .thin{stroke-width:.8}
+.crest .cut{fill:none;stroke:var(--deep);stroke-width:1.2;stroke-linecap:round}.crest .eye{fill:var(--deep)}.crest .none{fill:none}
+.crest .shield{fill:var(--deep);stroke:var(--stone);stroke-width:2.2}
+.crest .rib{fill:var(--deep);stroke:var(--stone);stroke-width:1.4;stroke-linejoin:round}
+.crest .mono{font:300 46px var(--serif);fill:var(--stone)}.crest .ribt{font:400 11px var(--sans);letter-spacing:.3em;fill:var(--stone)}
+.crest .wreath{fill:var(--moss)}.crest .wreath .ln{stroke:var(--moss);stroke-width:1.2}
+#home h1{font:300 clamp(30px,9vw,40px)/1.1 var(--serif);margin:26px 0 10px;letter-spacing:.01em}
+#home p{font:400 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--sage);margin:0 0 44px}
+#homeGo{min-height:56px;min-width:220px;padding:0 32px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);background:var(--stone);color:var(--deep);padding:10px 18px;border-radius:999px;font-weight:400;font-size:13px;letter-spacing:.08em;box-shadow:0 3px 12px var(--shade);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1}
 .leaflet-container{font-family:var(--sans)}
@@ -810,6 +823,15 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 </style>
 </head>
 <body>
+<div id="home"><div class="home-in"><svg class="crest" viewBox="0 0 240 262" role="img" aria-label="Eashing Farm Shoot crest">
+<g class="wreath"><path class="ln" d="M89.7 215.2 A98 98 0 0 1 44.9 59.0"/><ellipse cx="85.9" cy="206.4" rx="7.5" ry="2.8" transform="rotate(354 85.9 206.4)"/><ellipse cx="80.7" cy="219.4" rx="7.5" ry="2.8" transform="rotate(410 80.7 219.4)"/><ellipse cx="67.8" cy="196.5" rx="7.5" ry="2.8" transform="rotate(367 67.8 196.5)"/><ellipse cx="59.8" cy="208.0" rx="7.5" ry="2.8" transform="rotate(423 59.8 208.0)"/><ellipse cx="52.4" cy="182.9" rx="7.5" ry="2.8" transform="rotate(380 52.4 182.9)"/><ellipse cx="42.0" cy="192.3" rx="7.5" ry="2.8" transform="rotate(436 42.0 192.3)"/><ellipse cx="40.4" cy="166.1" rx="7.5" ry="2.8" transform="rotate(393 40.4 166.1)"/><ellipse cx="28.2" cy="172.9" rx="7.5" ry="2.8" transform="rotate(449 28.2 172.9)"/><ellipse cx="32.5" cy="147.1" rx="7.5" ry="2.8" transform="rotate(406 32.5 147.1)"/><ellipse cx="19.1" cy="150.9" rx="7.5" ry="2.8" transform="rotate(462 19.1 150.9)"/><ellipse cx="29.1" cy="126.8" rx="7.5" ry="2.8" transform="rotate(419 29.1 126.8)"/><ellipse cx="15.1" cy="127.5" rx="7.5" ry="2.8" transform="rotate(475 15.1 127.5)"/><ellipse cx="30.4" cy="106.2" rx="7.5" ry="2.8" transform="rotate(432 30.4 106.2)"/><ellipse cx="16.6" cy="103.8" rx="7.5" ry="2.8" transform="rotate(488 16.6 103.8)"/><ellipse cx="36.2" cy="86.4" rx="7.5" ry="2.8" transform="rotate(445 36.2 86.4)"/><ellipse cx="23.3" cy="81.0" rx="7.5" ry="2.8" transform="rotate(501 23.3 81.0)"/><ellipse cx="46.4" cy="68.5" rx="7.5" ry="2.8" transform="rotate(458 46.4 68.5)"/><ellipse cx="35.1" cy="60.3" rx="7.5" ry="2.8" transform="rotate(514 35.1 60.3)"/></g><g class="wreath" transform="translate(240 0) scale(-1 1)"><path class="ln" d="M89.7 215.2 A98 98 0 0 1 44.9 59.0"/><ellipse cx="85.9" cy="206.4" rx="7.5" ry="2.8" transform="rotate(354 85.9 206.4)"/><ellipse cx="80.7" cy="219.4" rx="7.5" ry="2.8" transform="rotate(410 80.7 219.4)"/><ellipse cx="67.8" cy="196.5" rx="7.5" ry="2.8" transform="rotate(367 67.8 196.5)"/><ellipse cx="59.8" cy="208.0" rx="7.5" ry="2.8" transform="rotate(423 59.8 208.0)"/><ellipse cx="52.4" cy="182.9" rx="7.5" ry="2.8" transform="rotate(380 52.4 182.9)"/><ellipse cx="42.0" cy="192.3" rx="7.5" ry="2.8" transform="rotate(436 42.0 192.3)"/><ellipse cx="40.4" cy="166.1" rx="7.5" ry="2.8" transform="rotate(393 40.4 166.1)"/><ellipse cx="28.2" cy="172.9" rx="7.5" ry="2.8" transform="rotate(449 28.2 172.9)"/><ellipse cx="32.5" cy="147.1" rx="7.5" ry="2.8" transform="rotate(406 32.5 147.1)"/><ellipse cx="19.1" cy="150.9" rx="7.5" ry="2.8" transform="rotate(462 19.1 150.9)"/><ellipse cx="29.1" cy="126.8" rx="7.5" ry="2.8" transform="rotate(419 29.1 126.8)"/><ellipse cx="15.1" cy="127.5" rx="7.5" ry="2.8" transform="rotate(475 15.1 127.5)"/><ellipse cx="30.4" cy="106.2" rx="7.5" ry="2.8" transform="rotate(432 30.4 106.2)"/><ellipse cx="16.6" cy="103.8" rx="7.5" ry="2.8" transform="rotate(488 16.6 103.8)"/><ellipse cx="36.2" cy="86.4" rx="7.5" ry="2.8" transform="rotate(445 36.2 86.4)"/><ellipse cx="23.3" cy="81.0" rx="7.5" ry="2.8" transform="rotate(501 23.3 81.0)"/><ellipse cx="46.4" cy="68.5" rx="7.5" ry="2.8" transform="rotate(458 46.4 68.5)"/><ellipse cx="35.1" cy="60.3" rx="7.5" ry="2.8" transform="rotate(514 35.1 60.3)"/></g>
+<g transform="rotate(-50 120 124)"><path d="M4 115 L4 139 Q40 135 68 130 L76 130 L76 122 L68 122 Q40 121 4 115Z"/><rect x="76" y="121" width="22" height="9"/><rect x="98" y="121.5" width="138" height="5.5"/><rect x="98" y="127" width="34" height="4.5"/><path class="ln" d="M80 130 q7 10 15 0"/><path class="cut" d="M98 124.2 H236"/></g><g transform="translate(240 0) scale(-1 1) rotate(-50 120 124)"><path d="M4 115 L4 139 Q40 135 68 130 L76 130 L76 122 L68 122 Q40 121 4 115Z"/><rect x="76" y="121" width="22" height="9"/><rect x="98" y="121.5" width="138" height="5.5"/><rect x="98" y="127" width="34" height="4.5"/><path class="ln" d="M80 130 q7 10 15 0"/><path class="cut" d="M98 124.2 H236"/></g>
+<path class="shield" d="M84 70 H156 V122 Q156 162 120 184 Q84 162 84 122Z"/><path class="ln thin" d="M89 75 H151 V122 Q151 158 120 178 Q89 158 89 122Z"/>
+<text class="mono" x="120" y="141" text-anchor="middle">E</text>
+<g class="bird"><path d="M73 41 L82 36 Q86 30 92 33 Q97 36 95 43 Q97 46 105 46 Q116 45 125 46 L178 37 L127 55 Q121 65 106 65 Q92 65 88 55 Q86 49 86 45 L82 43Z"/><path class="ln" d="M101 64 V70 M110 64 V70"/><path class="cut" d="M86.5 46.5 Q91 47.5 95.5 45"/><circle class="eye" cx="86" cy="38" r="1.2"/></g>
+<path class="rib" d="M52 214 Q120 232 188 214 L188 236 Q120 254 52 236Z"/><path class="rib" d="M52 214 L36 208 L42 221 L36 232 L52 236Z M188 214 L204 208 L198 221 L204 232 L188 236Z"/>
+<path id="ribp" class="none" d="M56 232 Q120 249 184 232"/><text class="ribt"><textPath href="#ribp" startOffset="50%" text-anchor="middle">SURREY</textPath></text>
+</svg><h1>Eashing Farm Shoot</h1><p>Driven game</p><button id="homeGo">Log in</button></div></div>
 <div id="top">
   <button id="dprev" aria-label="Previous drive">‹</button>
   <select id="dsel" aria-label="Drive"></select>
@@ -844,6 +866,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 {
 const SP=["Pheasant","Partridge","Duck","Woodcock","Pigeon","Other"];
+{const hm=document.getElementById("home");document.getElementById("homeGo").onclick=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400)}}
 const XT={bird:"Birds from here",pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
 const XS={bird:"",pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
 const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();

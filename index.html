@@ -737,6 +737,10 @@ body.edit #cross{display:block}
 .pk.x{transform:translate(-50%,-16px)}
 .pk.x b{border-radius:6px;width:32px;height:32px;font:500 12px var(--sans);letter-spacing:.06em;color:var(--mk-ink);border-color:var(--mk-ink);box-shadow:0 3px 8px var(--shade-strong)}
 .pk.pick b{background:var(--mk-pick)}.pk.stop b{background:var(--mk-stop)}.pk.beat b{background:var(--mk-beat)}.pk.veh b{background:var(--mk-veh)}.pk.haz b{background:var(--warn)}
+.pk.bird b{border-radius:50%;background:var(--sage);color:var(--deep);border-color:var(--deep)}
+.pk b svg,.chev svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chev{transform:translate(-50%,-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--deep);color:var(--stone);box-shadow:0 1px 4px var(--shade-strong)}
+.chev svg{width:14px;height:14px}
 .pk.x.sel b{box-shadow:0 0 0 3px var(--stone),0 3px 8px var(--shade-strong)}
 .leaflet-div-icon{background:none;border:0}
 .me{width:18px;height:18px;border-radius:50%;background:var(--me);border:3px solid var(--mk-ink);box-shadow:0 0 0 2px var(--me-ring),0 1px 4px var(--shade-strong)}
@@ -833,8 +837,10 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 {
 const SP=["Pheasant","Partridge","Duck","Woodcock","Pigeon","Other"];
-const XT={pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
-const XS={pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
+const XT={bird:"Birds from here",pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
+const XS={bird:"",pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
+const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const arrow=deg=>`<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>`;
 const KEY="shootday-app-v1";
 const blank=()=>({name:"Shoot day",date:new Date().toISOString().slice(0,10),target:120,rule:"2",walk:"none",
   guns:Array.from({length:8},(_,i)=>({name:"Gun "+(i+1),draw:i+1})),
@@ -874,17 +880,27 @@ setLayer(S.layer||"sat");
 const grp=L.layerGroup().addTo(map);
 let edit=false,sel=null,me=null,meAcc=null,meMk=null,meCirc=null,follow=false;
 
-function icon(cls,num,label){return L.divIcon({className:"",iconSize:[0,0],html:`<div class="pk ${cls}"><b>${esc(num)}</b><span>${esc(label)}</span></div>`})}
+function icon(cls,num,label,raw){return L.divIcon({className:"",iconSize:[0,0],html:`<div class="pk ${cls}"><b>${raw||esc(num)}</b><span>${esc(label)}</span></div>`})}
 function draw(){
   grp.clearLayers();const d=S.cur,dv=D();
   for(let p=1;p<=n();p++){const pt=dv.pegs[p];if(!pt)continue;const g=gunAt(p,d),r=g<0?"P":role(g,d),t=g<0?null:S.tally[g+"-"+d],b=t?birds(t):0;
     const nm=g<0?"Empty":S.guns[g].name+(r!=="P"?(r==="W"?" (walking)":" (back)"):b?" · "+b:"");
     const m=L.marker(pt,{icon:icon((r!=="P"||g<0?"off ":"")+(sel==="p"+p?"sel":""),p,nm),draggable:edit,autoPan:true}).addTo(grp);
     m.on("click",()=>{sel="p"+p;draw();openPeg(p);reveal(pt)});
-    m.on("dragend",()=>{const ll=m.getLatLng();dv.pegs[p]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];save();toast("Peg "+p+" moved")})}
-  dv.extra.forEach((x,i)=>{const m=L.marker([x.lat,x.lng],{icon:icon("x "+x.t+(sel==="e"+i?" sel":""),XS[x.t],XT[x.t]+(x.note?": "+x.note:"")),draggable:edit}).addTo(grp);
+    m.on("dragend",()=>{const ll=m.getLatLng();dv.pegs[p]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];save();toast("Peg "+p+" moved");setTimeout(draw,0)})}
+  /* where the birds come from: a flight line from each "Birds from here" marker to the middle of the peg line */
+  const pp=Object.values(dv.pegs),cen=pp.length?[pp.reduce((a,p)=>a+p[0],0)/pp.length,pp.reduce((a,p)=>a+p[1],0)/pp.length]:null;
+  dv.extra.forEach((x,i)=>{let raw="";
+    if(x.t==="bird"){let deg=180;
+      if(cen){const a=map.project([x.lat,x.lng],18),b=map.project(cen,18);deg=Math.round(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI);
+        const ln=[[x.lat,x.lng],cen];
+        L.polyline(ln,{color:cv("--deep"),weight:6,opacity:.5,interactive:false}).addTo(grp);
+        L.polyline(ln,{color:cv("--stone"),weight:2,dashArray:"3 9",interactive:false}).addTo(grp);
+        [.45,.8].forEach(k=>L.marker([x.lat+(cen[0]-x.lat)*k,x.lng+(cen[1]-x.lng)*k],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="chev">${arrow(deg)}</div>`})}).addTo(grp))}
+      raw=arrow(deg)}
+    const m=L.marker([x.lat,x.lng],{icon:icon("x "+x.t+(sel==="e"+i?" sel":""),XS[x.t],x.t==="bird"&&x.note?x.note:XT[x.t]+(x.note?": "+x.note:""),raw),draggable:edit}).addTo(grp);
     m.on("click",()=>{sel="e"+i;draw();openExtra(i);reveal([x.lat,x.lng])});
-    m.on("dragend",()=>{const ll=m.getLatLng();x.lat=+ll.lat.toFixed(6);x.lng=+ll.lng.toFixed(6);save()})});
+    m.on("dragend",()=>{const ll=m.getLatLng();x.lat=+ll.lat.toFixed(6);x.lng=+ll.lng.toFixed(6);save();setTimeout(draw,0)})});
   header();
 }
 function header(){
@@ -908,7 +924,7 @@ map.on("moveend",save);
 if("ResizeObserver" in window)new ResizeObserver(()=>map.invalidateSize()).observe($("map"));
 if(navigator.geolocation){navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];meAcc=p.coords.accuracy;
   $("gps").textContent="GPS ±"+Math.round(meAcc)+" m";
-  if(!meMk){meCirc=L.circle(me,{radius:meAcc,color:getComputedStyle(document.documentElement).getPropertyValue("--me").trim(),weight:1,fillOpacity:.12}).addTo(map);meMk=L.marker(me,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(map)}
+  if(!meMk){meCirc=L.circle(me,{radius:meAcc,color:cv("--me"),weight:1,fillOpacity:.12}).addTo(map);meMk=L.marker(me,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(map)}
   else{meMk.setLatLng(me);meCirc.setLatLng(me).setRadius(meAcc)}
   if(follow)map.panTo(me)},e=>{$("gps").textContent=e.code===1?"GPS blocked: allow location":"GPS: searching"},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
 else $("gps").textContent="No GPS on this device";
@@ -937,9 +953,9 @@ function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
     if(pt)h+=`<div class="row" style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${pt[0]},${pt[1]}&travelmode=walking" target="_blank" rel="noopener">Walk me there (Google Maps)</a>
       <button class="btn" data-rm="p${p}">Remove peg</button></div><div class="note">Drag the peg on the map while Edit is on to move it.</div>`;
     return h})}
-function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="e.g. Dave and two dogs"></div>
+function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="${x.t==="bird"?"e.g. Game cover, top of the bank":"e.g. Dave and two dogs"}"></div>
   <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a><button class="btn" data-rm="e${i}">Remove</button></div>`})}
-$("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
+$("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on. “Birds from here” draws a flight line to the pegs.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
 
 /* ---- menu ---- */
 const TABS=[["where","Who's where"],["team","Team & draw"],["rot","Rotation"],["bag","Bag"],["day","Checklist"],["data","Save & share"]];

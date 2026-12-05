@@ -730,6 +730,9 @@ body.edit #cross{display:block}
 #homeP:focus,#homeE:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
 #homeOk{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #homeM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
+.slot{margin-bottom:12px}.slot select{margin-top:6px;width:100%}
+.lib{margin-top:10px;border-top:1px solid var(--line)}.lib>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lib span{flex:1;min-width:0}.lib b{display:block;font:400 17px var(--serif)}.lib small{color:var(--mut);font-size:13px}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);background:var(--stone);color:var(--deep);padding:10px 18px;border-radius:999px;font-weight:400;font-size:13px;letter-spacing:.08em;box-shadow:0 3px 12px var(--shade);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1}
 .leaflet-container{font-family:var(--sans)}
@@ -859,6 +862,18 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 {
 const SP=["Pheasant","Partridge","Duck","Woodcock","Pigeon","Other"];
+/* ---- saved drives: the shoot's whole ground, kept from one day to the next. A day's drive is a copy loaded from here ---- */
+const cp=o=>JSON.parse(JSON.stringify(o));
+const lib=()=>S.lib||(S.lib=[]);
+const libAt=nm=>lib().findIndex(x=>x.name.trim().toLowerCase()===String(nm).trim().toLowerCase());
+const hasMarks=dv=>Object.keys(dv.pegs||{}).length||(dv.extra||[]).length;
+function libPut(dv){const e={name:dv.name.trim()||"Drive",pegs:cp(dv.pegs||{}),extra:cp(dv.extra||[])},i=libAt(e.name);if(i<0)lib().push(e);else lib()[i]=e;lib().sort((a,b)=>a.name.localeCompare(b.name))}
+function libLoad(slot,k){const e=lib()[k],dv=S.drives[slot];if(!e||!dv)return;let kept="";
+  if(hasMarks(dv)&&libAt(dv.name)<0){libPut(dv);kept=". "+dv.name+" was saved first"}
+  const nm=e.name;dv.name=nm;dv.pegs=cp(e.pegs);dv.extra=cp(e.extra);save();
+  if(slot===S.cur){sel=null;draw();const pts=Object.values(dv.pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})}else header();
+  refresh();toast("Loaded "+nm+kept)}
+const libOpts=()=>lib().map((x,k)=>`<option value="${k}">${esc(x.name)} (${Object.keys(x.pegs).length} pegs)</option>`).join("");
 const XT={bird:"Birds from here",pick:"Pickers-up",beat:"Beaters",stop:"Stop",veh:"Vehicles",haz:"No-shoot"};
 const XS={bird:"",pick:"PU",beat:"B",stop:"S",veh:"V",haz:"!"};
 const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
@@ -1075,7 +1090,7 @@ function menu(tab){const d=S.cur,dv=D();
   <div class="where">${order.map(g=>{const p=peg(g,d),r=role(g,d),pt=dv.pegs[p];return `<button data-goto="${p}"><b>${r==="P"?p:r}</b><span>${esc(S.guns[g].name)}<small>${r!=="P"?roleTxt[r]+", peg "+p+" empty":pt?(me?Math.round(dist(me,pt))+" m away":"On map"):'<span class="warn">Peg not on map yet</span>'}${S.tally[g+"-"+d]?" · "+birds(S.tally[g+"-"+d])+" down":""}</small></span></button>`}).join("")}</div>
   <div class="row" style="margin-top:12px"><div class="f"><label>Pickers-up count (official drive bag)</label><input data-pick type="number" inputmode="numeric" value="${esc(dv.picked)}" placeholder="Blank uses gun tally"></div></div>
   <div class="f"><label>Drive notes</label><input data-dnote value="${esc(dv.notes)}"></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="undo">Undo last tally</button><select id="copyFrom" style="flex:1"><option value="">Copy pegs from another drive…</option>${S.drives.map((x,i)=>i===d?"":`<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div>`}
+  <div class="row" style="margin-top:10px"><button class="btn" id="undo">Undo last tally</button><select id="copyFrom" style="flex:1"><option value="">Copy pegs from another drive…</option>${S.drives.map((x,i)=>i===d?"":`<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div><div class="row"><button class="btn" id="libOne">Save this drive</button>${lib().length?`<select id="libPick" style="flex:1"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`}
  if(tab==="team"){const seen={};S.guns.forEach(g=>seen[g.draw]=(seen[g.draw]||0)+1);const dup=Object.keys(seen).filter(k=>seen[k]>1);
   return `<div class="row"><div class="f"><label>Shoot</label><input data-s="name" value="${esc(S.name)}"></div><div class="f"><label>Date</label><input data-s="date" type="date" value="${esc(S.date)}"></div><div class="f"><label>Bag target</label><input data-s="target" type="number" inputmode="numeric" value="${esc(S.target)}"></div></div>
   <div class="row"><div class="f"><label>Guns</label><select data-ng>${Array.from({length:15},(_,i)=>i+2).map(v=>`<option ${v===n()?"selected":""}>${v}</option>`).join("")}</select></div>
@@ -1085,7 +1100,7 @@ function menu(tab){const d=S.cur,dv=D();
   <h3>Team (name and drawn peg)</h3>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><input data-gd="${i}" type="number" inputmode="numeric" min="1" max="${n()}" value="${g.draw}"></div>`).join("")}
   <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
-  <h3>Drive names</h3>${S.drives.map((x,i)=>`<div class="f" style="margin-bottom:6px"><input data-dn="${i}" value="${esc(x.name)}"></div>`).join("")}`}
+  <h3>Today's drives</h3><p class="note">In the order you will shoot them. ${lib().length?"Pick a saved drive to load its pegs and markers into that slot.":"Save your drives below and you can load them into any slot on another day."}</p>${S.drives.map((x,i)=>`<div class="f slot"><label>Drive ${i+1}</label><input data-dn="${i}" value="${esc(x.name)}">${lib().length?`<select data-ld="${i}"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`).join("")}<h3>Saved drives</h3><p class="note">Your whole ground, kept from one shoot day to the next: peg positions, beaters' lines and where the birds come from. Resetting the day does not remove them.</p><button class="btn" id="libAll" style="width:100%">Save all of today's drives</button>${lib().length?`<div class="lib">${lib().map((x,k)=>`<div><span><b>${esc(x.name)}</b><small>${Object.keys(x.pegs).length} pegs, ${x.extra.length} markers</small></span><button class="btn" data-lrm="${k}">Remove</button></div>`).join("")}</div>`:'<p class="note">No saved drives yet.</p>'}`}
  if(tab==="rot")return `<p class="note">Tap a cell to switch standing, walking (W) and back gun (B).</p><div class="scroll"><table class="rot"><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
  if(tab==="bag"){const c=cardTxt(),pct=S.target?Math.min(100,Math.round(c.off/S.target*100)):0;
   const rows=S.guns.map((g,i)=>{let sh=0,b=0;S.drives.forEach((_,dd)=>{const t=S.tally[i+"-"+dd];if(t){sh+=t.shots;b+=birds(t)}});return{g,sh,b}}).sort((a,b)=>b.b-a.b);
@@ -1182,7 +1197,10 @@ document.addEventListener("click",e=>{
   if(e.target.dataset.first){firstPick(e.target.dataset.first);return}
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
-  if(id==="wipeA")twice("wa",()=>{S=blank();save();draw();refresh();toast("Day reset")});
+  if(id==="wipeA")twice("wa",()=>{const L=S.lib;S=blank();if(L)S.lib=L;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  if(id==="libOne"){const dv=D();if(!hasMarks(dv))return toast("Nothing on this drive to save yet");const was=libAt(dv.name)>=0;libPut(dv);save();refresh();toast(dv.name+(was?" updated in saved drives":" saved"))}
+  if(id==="libAll"){const ds=S.drives.filter(hasMarks);if(!ds.length)return toast("No drives with pegs to save yet");ds.forEach(libPut);save();refresh();toast(ds.length+(ds.length===1?" drive saved":" drives saved"))}
+  if(e.target.dataset.lrm!=null){const k=+e.target.dataset.lrm,nm=lib()[k]&&lib()[k].name;twice("lrm"+k,()=>{lib().splice(k,1);save();refresh();toast(nm+" removed from saved drives")});return}
   if(id==="offGo"){const t=offTiles(map.getBounds());OFF.list=t.list;OFF.sat=t.sat;OFF.phase=t.sat>OFF_MAX?"big":"confirm";offDraw()}
   if(id==="offCancel"){OFF.phase="idle";offDraw()}
   if(id==="offStart")offRun();
@@ -1201,6 +1219,8 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
   if(ds.ng!=null){const k=+el.value;while(S.guns.length<k)S.guns.push({name:"Gun "+(S.guns.length+1),draw:S.guns.length+1});S.guns.length=k;save();draw();refresh()}
   if(ds.nd!=null){const k=+el.value;while(S.drives.length<k)S.drives.push({name:"Drive "+(S.drives.length+1),notes:"",picked:"",pegs:{},extra:[]});S.drives.length=k;S.cur=Math.min(S.cur,k-1);save();draw();refresh()}
   if(ds.k!=null){S.checks[ds.k]=el.checked;save()}
+  if(ds.ld!=null&&el.value!==""){libLoad(+ds.ld,+el.value);return}
+  if(el.id==="libPick"&&el.value!==""){libLoad(S.cur,+el.value);return}
   if(el.id==="copyFrom"&&el.value!==""){const a=S.drives[+el.value];D().pegs=JSON.parse(JSON.stringify(a.pegs||{}));D().extra=JSON.parse(JSON.stringify(a.extra||[]));save();draw();refresh();toast("Pegs copied from "+a.name)}
   if(el.id==="rs"&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v.guns||!v.drives)throw 0;S=v;save();draw();refresh();toast("Backup restored")}catch(x){toast("That file isn't a shoot backup")}};r.readAsText(el.files[0])}});
 

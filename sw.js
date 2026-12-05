@@ -1,12 +1,12 @@
 /* Shoot Day service worker: the app opens with no signal, map tiles are served cache-first. */
-var VERSION = 'v9';                /* bump this whenever the app files change */
+var VERSION = 'v10';                /* bump this whenever the app files change */
 var SHELL = 'shell-' + VERSION;
 var VIEWED = 'tiles-viewed';       /* tiles seen while browsing the map, capped */
 var SAVED = 'tiles-saved';         /* tiles from "Download this area for offline", kept until removed */
 var VIEWED_CAP = 3000, TRIM_TO = 2500;   /* about 50 MB of satellite tiles */
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest',
   'fonts/jost.woff2', 'fonts/newsreader.woff2', 'fonts/newsreader-italic.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/crest.jpg'];
 var TILE_HOSTS = ['server.arcgisonline.com', 'services.arcgisonline.com', 'tile.openstreetmap.org'];
 var puts = 0;
 

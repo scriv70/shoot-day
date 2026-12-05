@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Shoot Day">
 <meta name="theme-color" content="#102620">
 <title>Shoot Day</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>/* required styles */
 
 .leaflet-pane,
@@ -670,11 +673,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
+/* Fonts are bundled so they work with no signal. */
+@font-face{font-family:Jost;font-style:normal;font-weight:300 500;font-display:swap;src:url(fonts/jost.woff2) format("woff2")}
+@font-face{font-family:Newsreader;font-style:normal;font-weight:300 400;font-display:swap;src:url(fonts/newsreader.woff2) format("woff2")}
+@font-face{font-family:Newsreader;font-style:italic;font-weight:300;font-display:swap;src:url(fonts/newsreader-italic.woff2) format("woff2")}
 /* Look: heritage gunmaker. Deep bottle green, stone, sage. Light serif headings, light geometric sans, small spaced capitals for labels, pill buttons. */
 :root{--deep:#102620;--green:#16362d;--stone:#f0f0ec;--sage:#c6c6bc;--moss:#889484;
---loden:var(--deep);--straw:var(--sage);--red:var(--green);--ink:var(--green);--mut:#5f6f66;--bg:var(--stone);--line:#d6d6cf;--soft:#e3e3de;
+--loden:var(--deep);--straw:var(--sage);--red:var(--green);--ink:var(--green);--mut:#5f6f66;--warn:#8a2a2a;--bg:var(--stone);--line:#d6d6cf;--soft:#e3e3de;
 --serif:Newsreader,Georgia,serif;--sans:Jost,"Helvetica Neue",Arial,sans-serif;
 --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -741,7 +747,7 @@ th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-
 .stat.big{background:var(--green);color:var(--stone);border:0}.stat.big small{color:var(--sage)}
 .where{display:grid;gap:6px}
 .where button{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;color:var(--green);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:52px;width:100%}
-.where b{font:300 24px var(--serif);width:34px;text-align:center;flex:none}.where small{color:var(--mut);display:block}.where .warn{color:#8a2a2a}
+.where b{font:300 24px var(--serif);width:34px;text-align:center;flex:none}.where small{color:var(--mut);display:block}.where .warn{color:var(--warn)}
 .chk label{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line)}
 .chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
 .chk input:checked+span{color:var(--mut);text-decoration:line-through}
@@ -750,6 +756,9 @@ pre{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-rad
 .mk-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 66px);transform:translateX(-50%);background:var(--stone);color:var(--deep);padding:9px 18px;border-radius:999px;font-weight:400;font-size:13px;letter-spacing:.08em;box-shadow:0 3px 12px rgba(0,0,0,.35);z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+.prog{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.off{display:grid;gap:8px}.off .big{font:300 22px var(--serif);color:var(--ink)}
 #gps{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:950;background:rgba(16,38,32,.85);color:var(--stone);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:400;letter-spacing:.12em;text-transform:uppercase}
 </style>
 </head>
@@ -794,7 +803,8 @@ const blank=()=>({name:"Shoot day",date:new Date().toISOString().slice(0,10),tar
   drives:Array.from({length:5},(_,i)=>({name:"Drive "+(i+1),notes:"",picked:"",pegs:{},extra:[]})),
   over:{},tally:{},checks:{},cur:0,log:[],layer:"sat",view:null});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
-const save=()=>{try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{S.view=[map.getCenter().lat,map.getCenter().lng,map.getZoom()];localStorage.setItem(KEY,JSON.stringify(S));saveBad=false}catch(e){if(!saveBad){saveBad=true;setTimeout(()=>toast("Could not save on this phone. Download a backup now"),0)}}};
+let saveBad=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._);t._=setTimeout(()=>t.classList.remove("on"),1600)};
@@ -810,15 +820,17 @@ const sumD=d=>{let sh=0,b=0,sp={};S.guns.forEach((_,g)=>{const t=S.tally[g+"-"+d
 const dBag=d=>{const p=S.drives[d].picked;return p!==""&&p!=null?+p:sumD(d).b};
 const gunAt=(p,d)=>S.guns.findIndex((_,g)=>peg(g,d)===p);
 const roleTxt={P:"Standing",W:"Walking",B:"Back gun"};
+const brace=k=>{const b=Math.floor(k/2);return k===1?"1 bird":b+(k%2?"½":"")+" brace"};
 const D=()=>{const d=S.drives[S.cur];d.pegs=d.pegs||{};d.extra=d.extra||[];return d};
 const dist=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 
 /* ---- map ---- */
 const map=L.map("map",{zoomControl:false,attributionControl:true,maxZoom:21}).setView(S.view?[S.view[0],S.view[1]]:[51.185,-0.645],S.view?S.view[2]:16);
+const SAT="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/",LAB="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/";
 const LAY={
- sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:21,attribution:"Imagery © Esri"}),
- os:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:21,attribution:"© OpenStreetMap"})};
-const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:21,opacity:.8});
+ sat:L.tileLayer(SAT+"{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:21,crossOrigin:true,attribution:"Imagery © Esri"}),
+ os:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:21,crossOrigin:true,attribution:"© OpenStreetMap"})};
+const labels=L.tileLayer(LAB+"{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:21,crossOrigin:true,opacity:.8});
 const setLayer=k=>{Object.values(LAY).forEach(l=>map.removeLayer(l));map.removeLayer(labels);LAY[k].addTo(map);if(k==="sat")labels.addTo(map);S.layer=k;$("fLayer").textContent=k==="sat"?"Map":"Sat"};
 setLayer(S.layer||"sat");
 const grp=L.layerGroup().addTo(map);
@@ -899,7 +911,7 @@ const LISTS={
  "End of the day":["Final bag counted and announced","Brace for each gun; rest to the game dealer","Tips for keeper and beaters","Game card handed out","Game book entry","Dogs checked; vehicles counted off","Thank beaters, pickers-up, landowner and neighbours"]};
 function cardTxt(){let off=0,sh=0,b=0,sp={};S.drives.forEach((_,d)=>{const x=sumD(d);off+=dBag(d);sh+=x.sh;b+=x.b;SP.forEach(s=>sp[s]=(sp[s]||0)+(x.sp[s]||0))});
   const dt=S.date?new Date(S.date+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"";
-  return {off,sh,b,txt:`${S.name}\n${dt}\n${n()} guns, ${S.drives.length} drives\n\n`+S.drives.map((dv,d)=>`${dv.name}: ${dBag(d)}${dv.notes?" ("+dv.notes+")":""}`).join("\n")+`\n\nSpecies: ${SP.filter(s=>sp[s]).map(s=>s+" "+sp[s]).join(", ")||"none logged"}\nTOTAL BAG: ${off}${S.target?" (target "+S.target+")":""}\nCartridges: ${sh}${b?" · "+(sh/b).toFixed(1)+" per bird":""}\n\nTeam: ${S.guns.map(g=>g.name).join(", ")}`}}
+  return {off,sh,b,txt:`${S.name}\n${dt}\n${n()} guns, ${S.drives.length} drives\n\n`+S.drives.map((dv,d)=>`${dv.name}: ${dBag(d)}${dv.notes?" ("+dv.notes+")":""}`).join("\n")+`\n\nSpecies: ${SP.filter(s=>sp[s]).map(s=>s+" "+sp[s]).join(", ")||"none logged"}\nTOTAL BAG: ${off} head (${brace(off)})${S.target?", target "+S.target:""}\nCartridges: ${sh}${b?" · "+(sh/b).toFixed(1)+" per bird":""}\n\nTeam: ${S.guns.map(g=>g.name).join(", ")}`}}
 function menu(tab){const d=S.cur,dv=D();
  if(tab==="where"){const order=S.guns.map((_,g)=>g).sort((a,b)=>peg(a,d)-peg(b,d)),x=sumD(d);
   return `<div class="stats"><div class="stat big"><div class="num">${dBag(d)}</div><small>${esc(dv.name)} bag</small></div><div class="stat"><div class="num">${x.sh}</div><small>Cartridges this drive</small></div></div>
@@ -914,24 +926,58 @@ function menu(tab){const d=S.cur,dv=D();
   <div class="f"><label>Move each drive</label><select data-s="rule">${[["2","Up 2"],["3","Up 3"],["1","Up 1"],["-2","Down 2"],["0","Stay put"]].map(([v,l])=>`<option value="${v}" ${S.rule===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
   <div class="f" style="margin-bottom:12px"><label>Alternating guns</label><select data-s="walk">${[["none","Everyone stands every drive"],["W","Odd draws walk drives 1,3,5; evens 2,4,6"],["B","Odd draws back-gun drives 1,3,5; evens 2,4,6"]].map(([v,l])=>`<option value="${v}" ${S.walk===v?"selected":""}>${l}</option>`).join("")}</select></div>
   <h3>Team (name and drawn peg)</h3>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><input data-gd="${i}" type="number" inputmode="numeric" min="1" max="${n()}" value="${g.draw}"></div>`).join("")}
-  <p class="note">${dup.length?'<span style="color:#8a2a2a">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
+  <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
   <h3>Drive names</h3>${S.drives.map((x,i)=>`<div class="f" style="margin-bottom:6px"><input data-dn="${i}" value="${esc(x.name)}"></div>`).join("")}`}
  if(tab==="rot")return `<p class="note">Tap a cell to switch standing, walking (W) and back gun (B).</p><div class="scroll"><table><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
  if(tab==="bag"){const c=cardTxt(),pct=S.target?Math.min(100,Math.round(c.off/S.target*100)):0;
   const rows=S.guns.map((g,i)=>{let sh=0,b=0;S.drives.forEach((_,dd)=>{const t=S.tally[i+"-"+dd];if(t){sh+=t.shots;b+=birds(t)}});return{g,sh,b}}).sort((a,b)=>b.b-a.b);
-  return `<div class="stats"><div class="stat big"><div class="num">${c.off}</div><small>Total bag${S.target?" · "+pct+"% of "+esc(S.target):""}</small></div><div class="stat"><div class="num">${c.sh}</div><small>Cartridges${c.b?" · "+(c.sh/c.b).toFixed(1)+"/bird":""}</small></div></div>
+  return `<div class="stats"><div class="stat big"><div class="num">${c.off}</div><small>Total bag · ${brace(c.off)}${S.target?" · "+pct+"% of "+esc(S.target):""}</small></div><div class="stat"><div class="num">${c.sh}</div><small>Cartridges${c.b?" · "+(c.sh/c.b).toFixed(1)+"/bird":""}</small></div></div>
   <div class="scroll"><table><tr><th>Drive</th><th class="r">Guns</th><th class="r">Picked</th><th class="r">Shots</th></tr>${S.drives.map((x,dd)=>{const s=sumD(dd);return `<tr><td>${esc(x.name)}</td><td class="r">${s.b}</td><td class="r">${x.picked!==""?esc(x.picked):"–"}</td><td class="r">${s.sh}</td></tr>`}).join("")}</table></div>
   <h3>By gun</h3><div class="scroll"><table><tr><th>Gun</th><th class="r">Birds</th><th class="r">Shots</th><th class="r">Per bird</th></tr>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="r">${r.b}</td><td class="r">${r.sh}</td><td class="r">${r.b?(r.sh/r.b).toFixed(1):"–"}</td></tr>`).join("")}</table></div>
   <h3>Game card</h3><pre>${esc(c.txt)}</pre><button class="btn pri" data-share="card">Share game card</button>`}
  if(tab==="day")return Object.entries(LISTS).map(([h,items])=>`<h3>${esc(h)}</h3><div class="chk">${items.map((it,i)=>`<label><input type="checkbox" data-k="${esc(h+i)}" ${S.checks[h+i]?"checked":""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("");
- if(tab==="data")return `<p class="note">Everything saves on this phone automatically. Use these to send pegs to the keeper or back up the day.</p>
+ if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Share and back up</h3><p class="note">Everything saves on this phone automatically. Use these to send pegs to the keeper or back up the day.</p>
   <div style="display:grid;gap:8px"><button class="btn pri" data-share="pegs">Share this drive's pegs (Google Maps links)</button>
   <button class="btn" id="kml">Download all pegs for Google My Maps (.kml)</button>
   <button class="btn" id="bk">Download backup of the whole day</button>
   <label class="btn" style="position:relative;text-align:center">Restore a backup<input type="file" id="rs" accept=".json,application/json" style="position:absolute;inset:0;opacity:0"></label>
   <button class="btn" id="wipeT">Clear all tallies</button><button class="btn" id="wipeA">Reset whole day</button></div>`;
  return ""}
+
+/* ---- offline map ---- */
+const SAVED="tiles-saved",OFF_MAX=3000,OFF_KB=12,canCache="caches" in window;
+const OFF={phase:"idle",saved:null,list:[],sat:0,done:0,fail:0,bytes:0,stop:false};
+const t2x=(lng,z)=>Math.floor((lng+180)/360*2**z);
+const t2y=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+/* Satellite tiles for the area on screen at zoom 14 to 19, plus place labels at 14 to 17. */
+function offTiles(b){const out=[];let sat=0;
+  for(let z=14;z<=19;z++){const x0=t2x(b.getWest(),z),x1=t2x(b.getEast(),z),y0=t2y(b.getNorth(),z),y1=t2y(b.getSouth(),z);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){out.push(SAT+z+"/"+y+"/"+x);sat++;if(z<=17)out.push(LAB+z+"/"+y+"/"+x)}}
+  return{list:out,sat}}
+const mb=bytes=>{const v=bytes/1048576;return v<10?v.toFixed(1):Math.round(v)};
+function offHTML(){
+  if(!canCache)return `<p class="note">This browser cannot save maps for offline use.</p>`;
+  if(OFF.phase==="confirm")return `<div class="big">About ${OFF.list.length.toLocaleString("en-GB")} map tiles, roughly ${mb(OFF.sat*OFF_KB*1024)} MB</div>
+   <p class="note">Satellite map for the area on screen, from wide view down to full zoom. Use Wi-Fi if you can and keep the app open until it finishes.</p>
+   <button class="btn pri" id="offStart">Start download</button><button class="btn" id="offCancel">Cancel</button>`;
+  if(OFF.phase==="big")return `<p class="note"><span class="warn" style="color:var(--warn)">That area is too big to download (${OFF.list.length.toLocaleString("en-GB")} tiles).</span> Close the menu, zoom in until the shoot just fills the screen and try again.</p><button class="btn" id="offCancel">OK</button>`;
+  if(OFF.phase==="run")return `<div class="big" id="offTxt">Downloading 0 of ${OFF.list.length.toLocaleString("en-GB")}</div><div class="prog"><i id="offBar"></i></div>
+   <p class="note">Keep the app open until it finishes.</p><button class="btn" id="offStop">Stop</button>`;
+  const have=OFF.saved==null?"Checking what is saved…":OFF.saved?OFF.saved.toLocaleString("en-GB")+" map tiles are saved on this phone.":"No area downloaded yet.";
+  const last=OFF.phase==="done"?`<div class="big">${OFF.stop?"Stopped":"Area saved"}${OFF.bytes?" · "+mb(OFF.bytes)+" MB downloaded":""}</div>${OFF.fail?`<p class="note" style="color:var(--warn)">${OFF.fail} tiles did not download. Try again with a better signal.</p>`:""}`:"";
+  return `${last}<p class="note">${have} Move the map so the whole shoot fills the screen, then download it before the day. Anywhere you have already looked at is kept too.</p>
+   <button class="btn pri" id="offGo">Download this area for offline</button>${OFF.saved?`<button class="btn" id="offWipe">Remove downloaded map</button>`:""}`}
+const offDraw=()=>{const el=$("offBox");if(el)el.innerHTML=offHTML()};
+async function offCount(){if(!canCache)return;try{OFF.saved=(await (await caches.open(SAVED)).keys()).length}catch(e){OFF.saved=0}offDraw()}
+function offProg(){const t=$("offTxt"),b=$("offBar");if(!t||!b)return;t.textContent="Downloading "+OFF.done.toLocaleString("en-GB")+" of "+OFF.list.length.toLocaleString("en-GB");b.style.width=(OFF.done/OFF.list.length*100)+"%"}
+async function offRun(){OFF.phase="run";OFF.done=OFF.fail=OFF.bytes=0;OFF.stop=false;offDraw();
+  try{const c=await caches.open(SAVED),list=OFF.list;let i=0;
+    const worker=async()=>{while(i<list.length&&!OFF.stop){const u=list[i++];
+      try{if(!(await c.match(u))){const r=await fetch(u,{mode:"cors"});if(!r.ok)throw 0;OFF.bytes+=(await r.clone().blob()).size;await c.put(u,r)}}catch(e){OFF.fail++}
+      OFF.done++;offProg()}};
+    await Promise.all([1,2,3,4].map(worker))}catch(e){OFF.fail=OFF.list.length-OFF.done}
+  OFF.phase="done";await offCount();if(!$("offBox"))toast(OFF.fail?"Offline map: "+OFF.fail+" tiles missed":"Offline map saved")}
 
 /* ---- actions ---- */
 function wire(){}
@@ -968,6 +1014,11 @@ document.addEventListener("click",e=>{
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
   if(id==="wipeA")twice("wa",()=>{S=blank();save();draw();refresh();toast("Day reset")});
+  if(id==="offGo"){const t=offTiles(map.getBounds());OFF.list=t.list;OFF.sat=t.sat;OFF.phase=t.sat>OFF_MAX?"big":"confirm";offDraw()}
+  if(id==="offCancel"){OFF.phase="idle";offDraw()}
+  if(id==="offStart")offRun();
+  if(id==="offStop")OFF.stop=true;
+  if(id==="offWipe")twice("ow",async()=>{await caches.delete(SAVED);OFF.phase="idle";await offCount();toast("Downloaded map removed")});
 });
 document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;
   if(ds.s){S[ds.s]=el.value;if(ds.s==="walk")S.over={};save();draw();if(el.tagName==="SELECT")refresh();if(ds.s==="name")$("shT").textContent=el.value}
@@ -987,6 +1038,14 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
 /* keep screen awake during the day */
 let wl=null;const wake=async()=>{try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}};
 document.addEventListener("click",wake,{once:true});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
+
+/* nothing lost if the app is closed or the phone locks */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")save()});
+addEventListener("pagehide",save);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* offline: service worker keeps the app and the map tiles on the phone */
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+offCount();
 
 draw();
 if(!Object.keys(D().pegs).length)setTimeout(()=>toast("Walk to peg 1 and tap “Peg 1 where I stand”"),800);

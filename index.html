@@ -741,6 +741,8 @@ body.edit #cross{display:block}
 .pk b svg,.chev svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .chev{transform:translate(-50%,-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--deep);color:var(--stone);box-shadow:0 1px 4px var(--shade-strong)}
 .chev svg{width:14px;height:14px}
+.aim{transform:translate(-50%,-50%);width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--stone);color:var(--deep);border:2px solid var(--deep);box-shadow:0 1px 4px var(--shade-strong);cursor:grab}
+.aim svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pk.x.sel b{box-shadow:0 0 0 3px var(--stone),0 3px 8px var(--shade-strong)}
 .leaflet-div-icon{background:none;border:0}
 .me{width:18px;height:18px;border-radius:50%;background:var(--me);border:3px solid var(--mk-ink);box-shadow:0 0 0 2px var(--me-ring),0 1px 4px var(--shade-strong)}
@@ -880,6 +882,11 @@ setLayer(S.layer||"sat");
 const grp=L.layerGroup().addTo(map);
 let edit=false,sel=null,me=null,meAcc=null,meMk=null,meCirc=null,follow=false;
 
+const dest=(lat,lng,br,m)=>{const r=br*Math.PI/180;return[lat+m*Math.cos(r)/111320,lng+m*Math.sin(r)/(111320*Math.cos(lat*Math.PI/180))]};
+const bear=(a,b)=>{const dy=(b[0]-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180);return{br:Math.round((Math.atan2(dx,dy)*180/Math.PI+360)%360),len:Math.round(Math.hypot(dx,dy))}};
+const pegMid=()=>{const pp=Object.values(D().pegs);return pp.length?[pp.reduce((a,p)=>a+p[0],0)/pp.length,pp.reduce((a,p)=>a+p[1],0)/pp.length]:null};
+/* where a bird marker's flight line ends: its own aim if set, otherwise the middle of the peg line */
+const birdEnd=(x,cen)=>x.br!=null?dest(x.lat,x.lng,x.br,x.len||(cen?Math.max(bear([x.lat,x.lng],cen).len,30):120)):cen;
 function icon(cls,num,label,raw){return L.divIcon({className:"",iconSize:[0,0],html:`<div class="pk ${cls}"><b>${raw||esc(num)}</b><span>${esc(label)}</span></div>`})}
 function draw(){
   grp.clearLayers();const d=S.cur,dv=D();
@@ -889,14 +896,17 @@ function draw(){
     m.on("click",()=>{sel="p"+p;draw();openPeg(p);reveal(pt)});
     m.on("dragend",()=>{const ll=m.getLatLng();dv.pegs[p]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];save();toast("Peg "+p+" moved");setTimeout(draw,0)})}
   /* where the birds come from: a flight line from each "Birds from here" marker to the middle of the peg line */
-  const pp=Object.values(dv.pegs),cen=pp.length?[pp.reduce((a,p)=>a+p[0],0)/pp.length,pp.reduce((a,p)=>a+p[1],0)/pp.length]:null;
+  const cen=pegMid();
   dv.extra.forEach((x,i)=>{let raw="";
     if(x.t==="bird"){let deg=180;
-      if(cen){const a=map.project([x.lat,x.lng],18),b=map.project(cen,18);deg=Math.round(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI);
-        const ln=[[x.lat,x.lng],cen];
+      const end=birdEnd(x,cen);
+      if(end){deg=x.br!=null?x.br:bear([x.lat,x.lng],end).br;
+        const ln=[[x.lat,x.lng],end];
         L.polyline(ln,{color:cv("--deep"),weight:6,opacity:.5,interactive:false}).addTo(grp);
         L.polyline(ln,{color:cv("--stone"),weight:2,dashArray:"3 9",interactive:false}).addTo(grp);
-        [.45,.8].forEach(k=>L.marker([x.lat+(cen[0]-x.lat)*k,x.lng+(cen[1]-x.lng)*k],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="chev">${arrow(deg)}</div>`})}).addTo(grp))}
+        [.45,.8].forEach(k=>L.marker([x.lat+(end[0]-x.lat)*k,x.lng+(end[1]-x.lng)*k],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="chev">${arrow(deg)}</div>`})}).addTo(grp));
+        if(edit){const h=L.marker(end,{draggable:true,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="aim">${arrow(deg)}</div>`})}).addTo(grp);
+          h.on("dragend",()=>{const ll=h.getLatLng(),b=bear([x.lat,x.lng],[ll.lat,ll.lng]);x.br=b.br;x.len=Math.max(b.len,10);save();toast("Flight line set");setTimeout(()=>{draw();refresh()},0)})}}
       raw=arrow(deg)}
     const m=L.marker([x.lat,x.lng],{icon:icon("x "+x.t+(sel==="e"+i?" sel":""),XS[x.t],x.t==="bird"&&x.note?x.note:XT[x.t]+(x.note?": "+x.note:""),raw),draggable:edit}).addTo(grp);
     m.on("click",()=>{sel="e"+i;draw();openExtra(i);reveal([x.lat,x.lng])});
@@ -954,6 +964,7 @@ function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
       <button class="btn" data-rm="p${p}">Remove peg</button></div><div class="note">Drag the peg on the map while Edit is on to move it.</div>`;
     return h})}
 function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(!x)return"";return `<div class="f"><label>Note</label><input data-xn="${i}" value="${esc(x.note||"")}" placeholder="${x.t==="bird"?"e.g. Game cover, top of the bank":"e.g. Dave and two dogs"}"></div>
+  ${x.t==="bird"?`<div class="f" style="margin-top:14px"><label>Direction of flight</label><div class="row"><button class="btn" style="flex:1" data-turn="${i}:-10">Turn left</button><button class="btn" style="flex:1" data-turn="${i}:10">Turn right</button></div>${x.br!=null?`<button class="btn" style="width:100%" data-turn="${i}:0">Point at the pegs</button>`:""}<div class="note">${x.br!=null?"Set by hand.":"Pointing at the middle of the pegs."} With Edit on, drag the ring at the end of the line to aim it or change its length.</div></div>`:""}
   <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a><button class="btn" data-rm="e${i}">Remove</button></div>`})}
 $("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on. “Birds from here” draws a flight line to the pegs.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
 
@@ -1062,6 +1073,11 @@ document.addEventListener("click",e=>{
     if(S.log.length>500)S.log.shift();save();draw();refresh();return}
   const ax=e.target.closest("[data-addx]");
   if(ax){const ll=edit||!me?[map.getCenter().lat,map.getCenter().lng]:me;D().extra.push({t:ax.dataset.addx,lat:+ll[0].toFixed(6),lng:+ll[1].toFixed(6),note:""});save();closeSheet();draw();toast(XT[ax.dataset.addx]+" added");return}
+  const tn=e.target.closest("[data-turn]");
+  if(tn){const [i,k]=tn.dataset.turn.split(":").map(Number),x=D().extra[i];if(!x)return;buzz();
+    if(!k){delete x.br;delete x.len}
+    else{const cen=pegMid(),b=cen?bear([x.lat,x.lng],cen):{br:180,len:120};if(x.br==null){x.br=b.br;x.len=Math.max(b.len,30)}x.br=(x.br+k+360)%360}
+    save();draw();refresh();return}
   const rm=e.target.closest("[data-rm]");
   if(rm){const id=rm.dataset.rm;twice("rm"+id,()=>{if(id[0]==="p")delete D().pegs[id.slice(1)];else D().extra.splice(+id.slice(1),1);save();closeSheet();draw();toast("Removed")});return}
   const gt=e.target.closest("[data-goto]");

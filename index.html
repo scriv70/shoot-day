@@ -899,7 +899,7 @@ const ySave=()=>{try{localStorage.setItem(SK,JSON.stringify(Y))}catch(e){}};
 /* what is shared: everything except this device's own map view, map layer and current drive */
 const shared=()=>{const {view,layer,cur,tally,log,...r}=S;return JSON.stringify(r)};
 const hasWork=()=>S.drives.some(d=>Object.keys(d.pegs).length||d.extra.length);
-let lastShared=shared(),syncing=false,syncT=null,syncMsg=Y.sess?"Waiting to sync":"Not signed in",firstRow=null;
+let lastShared=shared(),syncing=false,syncT=null,syncMsg=Y.sess||Y.master?"Waiting to sync":"Not signed in",firstRow=null;
 const setSync=m=>{if(m===syncMsg)return;syncMsg=m;const e=document.getElementById("syncMsg");if(e)e.textContent=m};
 function edited(){const now=shared(),td=Y.twipe||Object.keys(Y.td||{}).length;if(now===lastShared&&!td)return;if(now!==lastShared){lastShared=now;Y.edit=Date.now()}ySave();clearTimeout(syncT);syncT=setTimeout(sync,1500)}
 /* ---- shots and birds: one row per gun per drive in their own table, so a gun logging on their phone and the organiser logging on theirs never overwrite each other ---- */
@@ -913,15 +913,18 @@ function tMerge(rows,force){const td=Y.td||{},nx={};
   const ch=tCanon(nx)!==tCanon(S.tally);if(ch&&!force&&typing())return;
   if(ch)S.tally=nx;if(ch||force){tKeep();draw();refresh()}}
 async function tallySync(t){
-  if(Y.twipe){const r=await api("/rest/v1/shoot_tally?k=neq.-",{method:"DELETE",tok:t});if(!r.ok)throw new Error("tally wipe "+r.status);Y.twipe=0;ySave()}
+  if(Y.twipe){if(Y.master)await mdo("twipe");else{const r=await api("/rest/v1/shoot_tally?k=neq.-",{method:"DELETE",tok:t});if(!r.ok)throw new Error("tally wipe "+r.status)}Y.twipe=0;ySave()}
   const keys=Object.keys(Y.td||{});
   if(keys.length){const row=k=>{const c=S.tally[k]||{};return{k,shots:c.shots||0,sp:c.sp||{}}},sent=keys.map(row);
-    const r=await api("/rest/v1/shoot_tally?on_conflict=k",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(sent)});if(!r.ok)throw new Error("tally push "+r.status);
+    if(Y.master)await mdo("tput",sent);else{const r=await api("/rest/v1/shoot_tally?on_conflict=k",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(sent)});if(!r.ok)throw new Error("tally push "+r.status)}
     sent.forEach(x=>{if(JSON.stringify(row(x.k))===JSON.stringify(x))delete Y.td[x.k]});ySave()}
-  const r=await api("/rest/v1/shoot_tally?select=k,shots,sp",{tok:t});if(!r.ok)throw new Error("tally pull "+r.status);
-  const rows={};(await r.json()).forEach(x=>rows[x.k]=x);tMerge(rows)}
+  let list;if(Y.master)list=await mdo("tget");else{const r=await api("/rest/v1/shoot_tally?select=k,shots,sp",{tok:t});if(!r.ok)throw new Error("tally pull "+r.status);list=await r.json()}
+  const rows={};list.forEach(x=>rows[x.k]=x);tMerge(rows)}
 /* ---- guns: log in with a name and the PIN the organiser gave them. They read the day and write only their own shots ---- */
 const rpc=(fn,b)=>api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
+async function mdo(op,arg,as){const c=as||Y.master,r=await rpc("master_do",{p_name:c.name,p_pin:c.pin,p_op:op,p_arg:arg==null?null:arg});if(!r.ok)throw new Error(as?"Could not log in. Try again.":"master "+r.status);const j=await r.json();
+  if(j&&j.locked)throw new Error("Too many wrong tries. Wait 15 minutes, then try again.");
+  if(!j&&!as){gunOut("Your master name or PIN has changed. Log in again.");throw new Error("out")}return j}
 async function gunIn(name,pin){const r=await rpc("gun_enter",{p_name:name,p_pin:pin});if(!r.ok)throw new Error("Could not log in. Try again.");const j=await r.json();if(!j)throw new Error("That name or PIN isn't right.");return j}
 function gunTake(j){const d=j.data;if(!d||!d.guns||!d.drives)return;Y.gun.g=j.g;ySave();const was=shared();
   S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
@@ -943,22 +946,23 @@ if(Y.gun)document.body.classList.add("gunmode");
 const api=(path,o={})=>fetch(SB_URL+path,{method:o.method||"GET",body:o.body,headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},o.tok?{Authorization:"Bearer "+o.tok}:{},o.headers||{})});
 const setSess=j=>{Y.sess={a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000,email:(j.user&&j.user.email)||(Y.sess&&Y.sess.email)||""};ySave()};
 async function signIn(email,pw){const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?"That email or password isn't right.":"Could not log in. Try again.");setSess(j)}
-async function token(){if(!Y.sess)return null;if(Date.now()<Y.sess.x-60000)return Y.sess.a;
+async function token(){if(Y.master)return "pin";if(!Y.sess)return null;if(Date.now()<Y.sess.x-60000)return Y.sess.a;
   const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:Y.sess.r})});
   if(r.ok){setSess(await r.json());return Y.sess.a}
   if(r.status===400||r.status===401){Y.sess=null;ySave();setSync("Signed out. Log in again to sync");toast("Log in again to sync")}
   return null}
-async function push(t,mine){const r=await api("/rest/v1/shoot_state?on_conflict=id",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({id:SB_ROW,data:JSON.parse(mine)})});
+async function push(t,mine){if(Y.master){const j=await mdo("put",JSON.parse(mine));Y.base=mine;Y.at=j.updated_at;const m=S.master;if(m&&m.name&&m.pin)Y.master={name:m.name,pin:m.pin};ySave();return}
+  const r=await api("/rest/v1/shoot_state?on_conflict=id",{method:"POST",tok:t,headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({id:SB_ROW,data:JSON.parse(mine)})});
   if(!r.ok)throw new Error("push "+r.status);const row=(await r.json())[0];Y.base=mine;Y.at=row.updated_at;ySave()}
 function adopt(row,quiet){const d=row.data;if(!d||!d.guns||!d.drives)return;
   S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
   lastShared=Y.base=shared();Y.at=row.updated_at;ySave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   draw();refresh();if(!quiet)toast("Updated from another device")}
-async function sync(){if(Y.gun)return gunSync();if(!SB_URL||syncing||!Y.sess)return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
+async function sync(){if(Y.gun)return gunSync();if(!SB_URL||syncing||!(Y.sess||Y.master))return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
   syncing=true;try{const t=await token();if(!t)return;
     await tallySync(t);
-    const r=await api("/rest/v1/shoot_state?id=eq."+SB_ROW+"&select=data,updated_at",{tok:t});if(!r.ok)throw new Error("pull "+r.status);
-    const row=(await r.json())[0],mine=shared(),dirty=mine!==Y.base;
+    let row;if(Y.master)row=await mdo("get");else{const r=await api("/rest/v1/shoot_state?id=eq."+SB_ROW+"&select=data,updated_at",{tok:t});if(!r.ok)throw new Error("pull "+r.status);row=(await r.json())[0]}
+    const mine=shared(),dirty=mine!==Y.base;
     if(!row)await push(t,mine);                                   /* first device: its copy becomes the shared one */
     else if(Y.base==null){                                         /* first sync on this device */
       if(hasWork()){firstRow=row;askFirst();setSync("Choose which version to keep");return}
@@ -979,12 +983,14 @@ addEventListener("online",sync);document.addEventListener("visibilitychange",()=
   const g=id=>document.getElementById(id),hm=g("home");
   const open=()=>{hm.classList.add("off");setTimeout(()=>hm.remove(),400);sync()};
   const guns=v=>{g("homeGo").hidden=true;g("homeG").hidden=!v;g("homeF").hidden=v;g("homeSw").hidden=false;g("homeSw").textContent=v?"Organiser log in":"Gun log in"};
-  g("homeGo").onclick=()=>{if(Y.sess||Y.gun||!SB_URL)return open();guns(true);g("homeN").focus()};
+  g("homeGo").onclick=()=>{if(Y.sess||Y.gun||Y.master||!SB_URL)return open();guns(true);g("homeN").focus()};
   g("homeSw").onclick=()=>{const v=g("homeG").hidden;guns(v);g(v?"homeN":"homeE").focus()};
   if(Y.msg){guns(true);g("homeGM").textContent=Y.msg;delete Y.msg;ySave()}
   g("homeG").onsubmit=async e=>{e.preventDefault();const nm=g("homeN").value.trim(),pin=g("homeK").value.trim();if(!nm||!pin)return;
     g("homeGM").textContent="Logging in";g("homeGo2").disabled=true;
-    try{const j=await gunIn(nm,pin);Y={gun:{name:nm,pin,g:j.g}};ySave();S.tally={};S.log=[];document.body.classList.add("gunmode");gunTake(j);g("homeK").value="";g("homeK").blur();setSync("Up to date");open();go(S.cur)}
+    try{const mj=await mdo("get",null,{name:nm,pin});
+      if(mj&&mj.data){Y={master:{name:nm,pin}};ySave();g("homeK").value="";g("homeK").blur();setSync("Waiting to sync");open();return}
+      const j=await gunIn(nm,pin);Y={gun:{name:nm,pin,g:j.g}};ySave();S.tally={};S.log=[];document.body.classList.add("gunmode");gunTake(j);g("homeK").value="";g("homeK").blur();setSync("Up to date");open();go(S.cur)}
     catch(x){g("homeGM").textContent=navigator.onLine?x.message:"No signal. You need a connection to log in the first time."}
     finally{g("homeGo2").disabled=false}};
   g("homeF").onsubmit=async e=>{e.preventDefault();const em=g("homeE").value.trim(),pw=g("homeP").value;if(!em||!pw)return;
@@ -1164,6 +1170,7 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
   <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
   <h3>Gun logins</h3><p class="note">A gun with a PIN can log in with their name, exactly as written above, and that PIN. They see the drives and pegs and log their own shots and birds. They cannot change anything else. Clear a PIN to remove their access.</p><button class="btn" id="pinAll" style="width:100%">Give every gun a PIN</button>
+  <h3>Master login</h3><p class="note">This name and PIN logs in with full control, the same as the organiser email login. Use at least 4 digits and keep it to yourself.</p><div class="row"><div class="f"><label>Name</label><input data-mn value="${esc((S.master||{}).name||"")}" autocomplete="off"></div><div class="f"><label>PIN</label><input data-mp type="text" inputmode="numeric" maxlength="8" autocomplete="off" value="${esc((S.master||{}).pin||"")}"></div></div>
   <h3>Today's drives</h3><p class="note">In the order you will shoot them. ${lib().length?"Pick a saved drive to load its pegs and markers into that slot.":"Save your drives below and you can load them into any slot on another day."}</p>${S.drives.map((x,i)=>`<div class="f slot"><label>Drive ${i+1}</label><input data-dn="${i}" value="${esc(x.name)}">${lib().length?`<select data-ld="${i}"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`).join("")}<h3>Saved drives</h3><p class="note">Your whole ground, kept from one shoot day to the next: peg positions, beaters' lines and where the birds come from. Resetting the day does not remove them.</p><button class="btn" id="libAll" style="width:100%">Save all of today's drives</button>${lib().length?`<div class="lib">${lib().map((x,k)=>`<div><span><b>${esc(x.name)}</b><small>${Object.keys(x.pegs).length} pegs, ${x.extra.length} markers</small></span><button class="btn" data-lrm="${k}">Remove</button></div>`).join("")}</div>`:'<p class="note">No saved drives yet.</p>'}`}
  if(tab==="rot")return `<p class="note">${gm?"Where everyone stands on each drive. W is walking, B is back gun.":"Tap a cell to switch standing, walking (W) and back gun (B)."}</p><div class="scroll"><table class="rot"><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
  if(tab==="bag"){const c=cardTxt(),pct=S.target?Math.min(100,Math.round(c.off/S.target*100)):0;
@@ -1173,7 +1180,7 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
   <h3>By gun</h3><div class="scroll"><table><tr><th>Gun</th><th class="r">Birds</th><th class="r">Shots</th><th class="r">Per bird</th></tr>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="r">${r.b}</td><td class="r">${r.sh}</td><td class="r">${r.b?(r.sh/r.b).toFixed(1):"–"}</td></tr>`).join("")}</table></div>
   <h3>Game card</h3><pre>${esc(c.txt)}</pre><button class="btn pri" data-share="card">Share game card</button>`}
  if(tab==="day")return Object.entries(LISTS).map(([h,items])=>`<h3>${esc(h)}</h3><div class="chk">${items.map((it,i)=>`<label><input type="checkbox" data-k="${esc(h+i)}" ${S.checks[h+i]?"checked":""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("");
- if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Sync</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span>${Y.sess&&Y.sess.email?"<br>Signed in as "+esc(Y.sess.email):""}</p><div class="row" style="margin-bottom:18px"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="signOut">Sign out</button></div><h3>Share and back up</h3><p class="note">Everything saves on this phone and syncs to your other devices when there is signal. Use these to send pegs to the keeper or back up the day.</p>
+ if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Sync</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span>${Y.master?"<br>Logged in as "+esc(Y.master.name)+" (master)":Y.sess&&Y.sess.email?"<br>Signed in as "+esc(Y.sess.email):""}</p><div class="row" style="margin-bottom:18px"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="signOut">Sign out</button></div><h3>Share and back up</h3><p class="note">Everything saves on this phone and syncs to your other devices when there is signal. Use these to send pegs to the keeper or back up the day.</p>
   <div style="display:grid;gap:8px"><button class="btn pri" data-share="pegs">Share this drive's pegs (Google Maps links)</button>
   <button class="btn" id="kml">Download all pegs for Google My Maps (.kml)</button>
   <button class="btn" id="bk">Download backup of the whole day</button>
@@ -1262,7 +1269,7 @@ document.addEventListener("click",e=>{
   if(e.target.dataset.first){firstPick(e.target.dataset.first);return}
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{Y.twipe=1;Y.td={};S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
-  if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib;S=blank();if(L)S.lib=L;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib,M=S.master;S=blank();if(L)S.lib=L;if(M)S.master=M;save();draw();refresh();toast("Day reset. Saved drives kept")});
   if(id==="gunOut")twice("go",()=>gunOut());
   if(id==="pinAll"){let k=0;S.guns.forEach(g=>{if(!g.pin){g.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);k++}});save();refresh();toast(k?k+(k===1?" PIN set":" PINs set"):"Every gun already has a PIN")}
   if(id==="libOne"){const dv=D();if(!hasMarks(dv))return toast("Nothing on this drive to save yet");const was=libAt(dv.name)>=0;libPut(dv);save();refresh();toast(dv.name+(was?" updated in saved drives":" saved"))}
@@ -1275,6 +1282,9 @@ document.addEventListener("click",e=>{
   if(id==="offWipe")twice("ow",async()=>{await caches.delete(SAVED);OFF.phase="idle";await offCount();toast("Downloaded map removed")});
 });
 document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;if(Y.gun)return;
+  if(ds.mn!=null||ds.mp!=null){const m=S.master||(S.master={name:"",pin:""});
+    if(ds.mn!=null){if(el.value.trim())m.name=el.value.trim()}else{const v=el.value.replace(/\D/g,"").slice(0,8);if(v!==el.value)el.value=v;if(v.length>=4)m.pin=v}
+    if(m.name&&m.pin)save();return}
   if(ds.gp!=null){const v=el.value.replace(/\D/g,"").slice(0,6);if(v!==el.value)el.value=v;if(v)S.guns[+ds.gp].pin=v;else delete S.guns[+ds.gp].pin;save();return}
   if(ds.s){S[ds.s]=el.value;if(ds.s==="walk")S.over={};save();draw();if(el.tagName==="SELECT")refresh();if(ds.s==="name")$("shT").textContent=el.value}
   else if(ds.gn!=null){S.guns[+ds.gn].name=el.value;save();draw()}
@@ -1290,7 +1300,7 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(Y.gun)
   if(ds.ld!=null&&el.value!==""){libLoad(+ds.ld,+el.value);return}
   if(el.id==="libPick"&&el.value!==""){libLoad(S.cur,+el.value);return}
   if(el.id==="copyFrom"&&el.value!==""){const a=S.drives[+el.value];D().pegs=JSON.parse(JSON.stringify(a.pegs||{}));D().extra=JSON.parse(JSON.stringify(a.extra||[]));save();draw();refresh();toast("Pegs copied from "+a.name)}
-  if(el.id==="rs"&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v.guns||!v.drives)throw 0;S=v;S.tally=S.tally||{};S.log=S.log||[];Y.twipe=1;Y.td={};Object.keys(S.tally).forEach(tk);save();draw();refresh();toast("Backup restored")}catch(x){toast("That file isn't a shoot backup")}};r.readAsText(el.files[0])}});
+  if(el.id==="rs"&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v.guns||!v.drives)throw 0;const M=S.master;S=v;if(M&&!S.master)S.master=M;S.tally=S.tally||{};S.log=S.log||[];Y.twipe=1;Y.td={};Object.keys(S.tally).forEach(tk);save();draw();refresh();toast("Backup restored")}catch(x){toast("That file isn't a shoot backup")}};r.readAsText(el.files[0])}});
 
 /* keep screen awake during the day */
 let wl=null;const wake=async()=>{try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}};

@@ -752,6 +752,22 @@ body.gunmode #bar{grid-template-columns:1.6fr 1fr}
 #wxT{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxT b{display:block;font-weight:400;font-size:13px;letter-spacing:.06em}
 .wa svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
+#sig{position:fixed;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);top:calc(var(--st) + 70px);z-index:9600;background:var(--stone);color:var(--deep);border:0;border-radius:4px;padding:12px 14px;box-shadow:0 3px 14px var(--shade-strong);font:300 24px var(--serif);text-align:center;line-height:1.2}
+#sig[hidden]{display:none}
+#sig small{display:block;font:400 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+#sig.stop{background:var(--warn);color:var(--stone)}#sig.stop small{color:var(--stone)}
+.tin{width:112px;padding-left:6px;padding-right:6px}
+.gun.sw{grid-template-columns:30px minmax(0,1fr) 96px}.gun.sw span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gun.cw{grid-template-columns:minmax(0,1fr) 112px 74px 48px}
+.gun.cw button{min-height:48px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--mut)}
+#print{display:none}
+#print .pc{text-align:center}#print img{width:150px;height:auto;border-radius:4px}
+#print h1{font:300 30px var(--serif);margin:12px 0 2px}
+#print p{font-size:13px;text-align:center;margin:4px 0;color:var(--deep)}
+#print table{margin:14px 0}#print th,#print td{font-size:13px;padding:6px 6px;white-space:normal}
+#print .tot{font:300 26px var(--serif);text-align:center;margin:16px 0 4px}
+@media print{html,body{height:auto!important;overflow:visible!important;position:static!important;display:block!important;background:var(--card)!important}
+body>*:not(#print){display:none!important}#print{display:block!important;color:var(--deep);padding:6mm;font-family:var(--sans)}}
 .slot{margin-bottom:12px}.slot select{margin-top:6px;width:100%}
 .lib{margin-top:10px;border-top:1px solid var(--line)}.lib>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lib span{flex:1;min-width:0}.lib b{display:block;font:400 17px var(--serif)}.lib small{color:var(--mut);font-size:13px}
@@ -877,6 +893,8 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 </div>
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh"><h2 id="shT"></h2><button id="shX" aria-label="Close">✕</button></div><div class="tabs" id="shTabs"></div><div class="sb" id="shB"></div></div>
 <div id="lock" hidden><div class="lk-in"><small>Listening for shots</small><div id="lkN">0</div><span id="lkT"></span><p id="lkS"></p><button id="lkU" type="button">Hold to unlock<i></i></button></div></div>
+<button id="sig" type="button" hidden></button>
+<div id="print"></div>
 <div id="toast"></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -892,10 +910,10 @@ const cp=o=>JSON.parse(JSON.stringify(o));
 const lib=()=>S.lib||(S.lib=[]);
 const libAt=nm=>lib().findIndex(x=>x.name.trim().toLowerCase()===String(nm).trim().toLowerCase());
 const hasMarks=dv=>Object.keys(dv.pegs||{}).length||(dv.extra||[]).length;
-function libPut(dv){const e={name:dv.name.trim()||"Drive",pegs:cp(dv.pegs||{}),extra:cp(dv.extra||[])},i=libAt(e.name);if(i<0)lib().push(e);else lib()[i]=e;lib().sort((a,b)=>a.name.localeCompare(b.name))}
+function libPut(dv){const e={name:dv.name.trim()||"Drive",pegs:cp(dv.pegs||{}),extra:cp(dv.extra||[])},i=libAt(e.name);if(dv.arc){e.arc=dv.arc;if(dv.arcBr!=null)e.arcBr=dv.arcBr};if(i<0)lib().push(e);else lib()[i]=e;lib().sort((a,b)=>a.name.localeCompare(b.name))}
 function libLoad(slot,k){const e=lib()[k],dv=S.drives[slot];if(!e||!dv)return;let kept="";
   if(hasMarks(dv)&&libAt(dv.name)<0){libPut(dv);kept=". "+dv.name+" was saved first"}
-  const nm=e.name;dv.name=nm;dv.pegs=cp(e.pegs);dv.extra=cp(e.extra);save();
+  const nm=e.name;dv.name=nm;dv.pegs=cp(e.pegs);dv.extra=cp(e.extra);delete dv.arc;delete dv.arcBr;if(e.arc){dv.arc=e.arc;if(e.arcBr!=null)dv.arcBr=e.arcBr}save();
   if(slot===S.cur){sel=null;draw();const pts=Object.values(dv.pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})}else header();
   refresh();toast("Loaded "+nm+kept)}
 const libOpts=()=>lib().map((x,k)=>`<option value="${k}">${esc(x.name)} (${Object.keys(x.pegs).length} pegs)</option>`).join("");
@@ -945,10 +963,15 @@ const rpc=(fn,b)=>api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(b)})
 async function mdo(op,arg,as){const c=as||Y.master,r=await rpc("master_do",{p_name:c.name,p_pin:c.pin,p_op:op,p_arg:arg==null?null:arg});if(!r.ok)throw new Error(as?"Could not log in. Try again.":"master "+r.status);const j=await r.json();
   if(j&&j.locked)throw new Error("Too many wrong tries. Wait 15 minutes, then try again.");
   if(!j&&!as){gunOut("Your master name or PIN has changed. Log in again.");throw new Error("out")}return j}
-async function gunIn(name,pin){const r=await rpc("gun_enter",{p_name:name,p_pin:pin});if(!r.ok)throw new Error("Could not log in. Try again.");const j=await r.json();if(!j)throw new Error("That name or PIN isn't right.");return j}
+async function gunIn(name,pin){let r=await rpc("gun_enter",{p_name:name,p_pin:pin});if(!r.ok)throw new Error("Could not log in. Try again.");let j=await r.json();
+  if(!j){r=await rpc("crew_enter",{p_name:name,p_pin:pin});j=r.ok?await r.json():null}
+  if(!j)throw new Error("That name or PIN isn't right.");return j}
+/* beaters, pickers-up and stops log in the same way as a gun, but have no card: they see the map and where they should be */
+const CREW={beat:"Beater",pick:"Picker-up",stop:"Stop"};
+const crewUI=()=>{if(Y.gun&&Y.gun.crew)document.getElementById("bMine").textContent="My position"};
 function gunTake(j){const d=j.data;if(!d||!d.guns||!d.drives)return;Y.gun.g=j.g;ySave();const was=shared();
   S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
-  const ch=shared()!==was;lastShared=shared();tMerge(j.tally||{},ch)}
+  const ch=shared()!==was;lastShared=shared();tMerge(j.tally||{},ch);sigCheck()}
 function gunOut(msg){dead=true;try{localStorage.removeItem(KEY)}catch(e){}Y=msg?{msg}:{};ySave();location.reload()}
 async function gunSync(){if(syncing)return;if(!navigator.onLine){setSync("No signal. Your shots are saved here and will send later");return}
   syncing=true;try{const G=Y.gun;
@@ -958,7 +981,7 @@ async function gunSync(){if(syncing)return;if(!navigator.onLine){setSync("No sig
       if((await r.json())!==true)break;
       if(JSON.stringify(S.tally[k]||{shots:0,sp:{}})===snap)delete Y.td[k]}
     ySave();
-    const r=await rpc("gun_enter",{p_name:G.name,p_pin:G.pin});if(!r.ok)throw new Error("enter "+r.status);const j=await r.json();
+    const r=await rpc(G.crew?"crew_enter":"gun_enter",{p_name:G.name,p_pin:G.pin});if(!r.ok)throw new Error("enter "+r.status);const j=await r.json();
     if(!j){gunOut("Your name or PIN has changed. Ask the organiser, then log in again.");return}
     gunTake(j);setSync("Up to date · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))
   }catch(e){setSync("Could not reach the server. Will try again")}finally{syncing=false}}
@@ -977,7 +1000,7 @@ async function push(t,mine){if(Y.master){const j=await mdo("put",JSON.parse(mine
 function adopt(row,quiet){const d=row.data;if(!d||!d.guns||!d.drives)return;
   S=Object.assign({},d,{view:S.view,layer:S.layer,cur:Math.min(S.cur||0,d.drives.length-1),tally:S.tally||{},log:S.log||[]});
   lastShared=Y.base=shared();Y.at=row.updated_at;ySave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  draw();refresh();if(!quiet)toast("Updated from another device")}
+  draw();refresh();if(!quiet)toast("Updated from another device");sigCheck()}
 async function sync(){if(Y.gun)return gunSync();if(!SB_URL||syncing||!(Y.sess||Y.master))return;if(!navigator.onLine){setSync("No signal. Changes are saved here and will sync later");return}
   syncing=true;try{const t=await token();if(!t)return;
     await tallySync(t);
@@ -1010,7 +1033,7 @@ addEventListener("online",sync);document.addEventListener("visibilitychange",()=
     g("homeGM").textContent="Logging in";g("homeGo2").disabled=true;
     try{const mj=await mdo("get",null,{name:nm,pin});
       if(mj&&mj.data){Y={master:{name:nm,pin}};ySave();g("homeK").value="";g("homeK").blur();setSync("Waiting to sync");open();return}
-      const j=await gunIn(nm,pin);Y={gun:{name:nm,pin,g:j.g}};ySave();S.tally={};S.log=[];document.body.classList.add("gunmode");gunTake(j);g("homeK").value="";g("homeK").blur();setSync("Up to date");open();go(S.cur)}
+      const j=await gunIn(nm,pin);Y={gun:{name:nm,pin,g:j.g}};if(j.role)Y.gun.crew=j.role;ySave();crewUI();S.tally={};S.log=[];document.body.classList.add("gunmode");gunTake(j);g("homeK").value="";g("homeK").blur();setSync("Up to date");open();go(S.cur)}
     catch(x){g("homeGM").textContent=navigator.onLine?x.message:"No signal. You need a connection to log in the first time."}
     finally{g("homeGo2").disabled=false}};
   g("homeF").onsubmit=async e=>{e.preventDefault();const em=g("homeE").value.trim(),pw=g("homeP").value;if(!em||!pw)return;
@@ -1057,9 +1080,19 @@ const pegMid=()=>{const pp=Object.values(D().pegs);return pp.length?[pp.reduce((
 const birdEnd=(x,cen)=>x.br!=null?dest(x.lat,x.lng,x.br,x.len||(cen?Math.max(bear([x.lat,x.lng],cen).len,30):120)):cen;
 /* the beaters' line: centred on its marker, lying across the line of flight to the pegs unless set by hand */
 const beatLine=(x,cen)=>{const br=x.br!=null?x.br:cen?(bear([x.lat,x.lng],cen).br+90)%360:90,len=x.len||100;return{br,len,ends:[dest(x.lat,x.lng,br,len/2),dest(x.lat,x.lng,br+180,len/2)]}};
+/* which way the guns face: set by hand, else towards where the birds come from, else square to the peg line */
+function arcBr(dv){if(dv.arcBr!=null)return dv.arcBr;const pp=Object.values(dv.pegs||{});if(!pp.length)return 0;
+  const cen=[pp.reduce((a,p)=>a+p[0],0)/pp.length,pp.reduce((a,p)=>a+p[1],0)/pp.length],bs=(dv.extra||[]).filter(x=>x.t==="bird");
+  if(bs.length)return bear(cen,[bs.reduce((a,x)=>a+x.lat,0)/bs.length,bs.reduce((a,x)=>a+x.lng,0)/bs.length]).br;
+  const ks=Object.keys(dv.pegs).map(Number).sort((a,b)=>a-b);return ks.length>1?(bear(dv.pegs[ks[0]],dv.pegs[ks[ks.length-1]]).br+270)%360:0}
 function icon(cls,num,label,raw){return L.divIcon({className:"",iconSize:[0,0],html:`<div class="pk ${cls}"><b>${raw||esc(num)}</b><span>${esc(label)}</span></div>`})}
 function draw(){
   grp.clearLayers();const d=S.cur,dv=D();
+  /* safe arc: a fan in front of each standing gun. It turns red when someone marked on the map is inside it */
+  if(dv.arc){const br=arcBr(dv),w=+dv.arc;for(let p=1;p<=n();p++){const pt=dv.pegs[p];if(!pt)continue;const g=gunAt(p,d);if(g<0||role(g,d)!=="P")continue;
+    const pts=[pt];for(let k=0;k<=12;k++)pts.push(dest(pt[0],pt[1],br-w/2+w*k/12,60));
+    const bad=dv.extra.some(x=>{if(!/^(pick|stop|veh|haz)$/.test(x.t))return false;const b=bear(pt,[x.lat,x.lng]);return b.len<=150&&Math.abs(((b.br-br+540)%360)-180)<=w/2});
+    L.polygon(pts,{color:cv(bad?"--warn":"--stone"),weight:bad?2:1,opacity:.9,fillColor:cv(bad?"--warn":"--stone"),fillOpacity:bad?.4:.2,interactive:false}).addTo(grp)}}
   for(let p=1;p<=n();p++){const pt=dv.pegs[p];if(!pt)continue;const g=gunAt(p,d),r=g<0?"P":role(g,d),t=g<0?null:S.tally[g+"-"+d],b=t?birds(t):0;
     const nm=g<0?"Empty":S.guns[g].name+(r!=="P"?(r==="W"?" (walking)":" (back)"):b?" · "+b:"");
     const m=L.marker(pt,{icon:icon((r!=="P"||g<0?"off ":"")+(sel==="p"+p?"sel":""),p,nm),draggable:edit,autoPan:true}).addTo(grp);
@@ -1090,7 +1123,7 @@ function draw(){
 }
 function header(){
   $("dsel").innerHTML=S.drives.map((x,i)=>`<option value="${i}" ${i===S.cur?"selected":""}>${esc(x.name)} (${i+1}/${S.drives.length})</option>`).join("");
-  let tb=0;S.drives.forEach((_,d)=>{if(Y.gun){const t=S.tally[Y.gun.g+"-"+d];if(t)tb+=birds(t)}else tb+=dBag(d)});$("bagpill").textContent="Bag "+tb;
+  let tb=0;S.drives.forEach((_,d)=>{if(Y.gun){const t=S.tally[Y.gun.g+"-"+d];if(t)tb+=birds(t)}else tb+=dBag(d)});$("bagpill").textContent="Bag "+tb;$("bagpill").hidden=!!(Y.gun&&Y.gun.crew);
   const next=nextPeg();$("bHere").textContent=next?"Peg "+next+" where I stand":"All pegs placed";
   $("bCross").textContent=next?"Peg "+next+" at crosshair":"Peg at crosshair";
   $("bHere").disabled=$("bCross").disabled=!next;
@@ -1224,6 +1257,60 @@ $("wx").onclick=()=>{wxOn=true;openSheet("Weather",wxHTML);wxLoad()};
 setInterval(()=>{if(document.visibilityState==="visible"){wxLoad();wxShow()}},3e5);
 addEventListener("online",()=>wxLoad());
 
+/* ---- drive timings and the start and stop signal. The organiser's tap is saved with the day, so every phone picks it up on its next sync ---- */
+const mins=(a,b)=>a&&b&&b>a?Math.round((b-a)/6e4):null;
+const hm24=t=>{const d=new Date(t),p=n=>String(n).padStart(2,"0");return p(d.getHours())+":"+p(d.getMinutes())};
+const wxSnap=()=>{if(!WX||!WX.j||Date.now()-WX.at>72e5)return null;const v=wxNowVals();return{ws:Math.round(v.ws),wd:Math.round(v.wd),wg:Math.round(v.wg),t:Math.round(v.t),cc:Math.round(v.cc)}};
+const wxTxt=w=>w?compass(w.wd)+" "+w.ws+" mph":"";
+const SIGK="shootday-sig";let sigT=null,AC0=null;
+function sigBeep(k){if(LS.on||!AC0)return;try{AC0.resume&&AC0.resume();const t0=AC0.currentTime;(k==="start"?[0]:[0,.55]).forEach(o=>{const os=AC0.createOscillator(),g=AC0.createGain(),len=k==="start"?1.2:.4;os.type="sawtooth";os.frequency.value=k==="start"?330:220;
+  g.gain.setValueAtTime(.0001,t0+o);g.gain.exponentialRampToValueAtTime(.4,t0+o+.05);g.gain.exponentialRampToValueAtTime(.0001,t0+o+len);os.connect(g);g.connect(AC0.destination);os.start(t0+o);os.stop(t0+o+len+.1)})}catch(e){}}
+document.addEventListener("click",()=>{try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!AC0)AC0=new A()}catch(e){}},{once:true});
+function sigShow(sg){const b=$("sig"),dv=S.drives[sg.d];b.className=sg.k==="stop"?"stop":"";b.innerHTML="<small>"+(sg.k==="start"?"Drive started":"Drive over · unload")+"</small>"+esc(dv?dv.name:"")+" · "+hhmm(sg.at);b.hidden=false;
+  clearTimeout(sigT);sigT=setTimeout(()=>b.hidden=true,6e4);try{navigator.vibrate&&navigator.vibrate(sg.k==="start"?[400,150,400]:[900,200,900])}catch(e){}sigBeep(sg.k)}
+$("sig").onclick=()=>{$("sig").hidden=true};
+function sigCheck(){const sg=S.sig;if(!sg||!sg.at)return;let seen=0;try{seen=+localStorage.getItem(SIGK)||0}catch(e){}if(sg.at<=seen)return;try{localStorage.setItem(SIGK,sg.at)}catch(e){}
+  if(Math.abs(Date.now()-sg.at)>3e5)return;
+  if(sg.k==="start"&&Y.gun&&S.drives[sg.d]&&S.cur!==sg.d){if(LS.on)LS.d=sg.d;S.cur=sg.d;sel=null;draw();refresh();if(LS.on)lsShow()}
+  sigShow(sg)}
+function sigSend(k){const d=S.cur,dv=D(),now=Date.now();if(k==="start"){dv.st=now;delete dv.en;const w=wxSnap();if(w)dv.wx=w}else dv.en=now;
+  S.sig={k,d,at:now};try{localStorage.setItem(SIGK,now)}catch(e){}save();refresh();sigShow(S.sig)}
+function stHTML(dv,gm){const m=mins(dv.st,dv.en),tx=dv.st?(dv.en?hhmm(dv.st)+" to "+hhmm(dv.en)+(m!=null?" · "+m+" min":""):"Started "+hhmm(dv.st)):"Not started yet";
+  if(gm)return `<p class="note">${tx}</p>`;
+  return `<div class="row" style="margin-bottom:6px">${!dv.st||dv.en?`<button class="btn${dv.st?"":" pri"}" id="dStart" style="flex:1">${dv.st?"Start this drive again":"Start drive"}</button>`:`<button class="btn pri" id="dEnd" style="flex:1">End drive</button>`}</div><p class="note">${tx}. Starting or ending a drive signals every logged-in phone.</p>`}
+/* ---- sweepstake: each gun guesses the day's bag, closest wins ---- */
+function sweepWin(){const sw=S.sweep||{},bag=S.drives.reduce((a,_,d)=>a+dBag(d),0);let best=null,who=[];
+  S.guns.forEach((g,i)=>{const v=sw[i];if(v===""||v==null||isNaN(+v))return;const df=Math.abs(+v-bag);if(best==null||df<best){best=df;who=[i]}else if(df===best)who.push(i)});
+  if(best==null)return null;return{who,diff:best,txt:"Sweepstake: "+who.map(i=>S.guns[i].name+" ("+sw[i]+")").join(" and ")+(best?", "+best+" away":", spot on")}}
+/* ---- game card on paper: fills a hidden page and opens the phone's print screen, where it can be saved as a PDF ---- */
+function cardPrint(){const c=cardTxt(),w=sweepWin();
+  $("print").innerHTML=`<div class="pc"><img src="icons/crest.jpg" alt=""><h1>${esc(S.name)}</h1><p>${esc(c.dt)} · ${n()} guns · ${S.drives.length} drives</p></div>
+  <table><tr><th>Drive</th><th>Time</th><th>Wind</th><th class="r">Shots</th><th class="r">Bag</th></tr>${S.drives.map((dv,d)=>{const x=sumD(d),m=mins(dv.st,dv.en);return `<tr><td>${esc(dv.name)}${dv.notes?"<br><small>"+esc(dv.notes)+"</small>":""}</td><td>${dv.st?hhmm(dv.st)+(m!=null?" · "+m+" min":""):""}</td><td>${esc(wxTxt(dv.wx))}</td><td class="r">${x.sh||""}</td><td class="r">${dBag(d)}</td></tr>`}).join("")}</table>
+  <p>${esc(SP.filter(k=>c.sp[k]).map(k=>k+" "+c.sp[k]).join(" · ")||"No species logged")}</p>
+  <div class="tot">Total bag ${c.off} head · ${brace(c.off)}</div>
+  <p>Cartridges ${c.sh}${c.b?" · "+(c.sh/c.b).toFixed(1)+" per bird":""}</p>${w?"<p>"+esc(w.txt)+"</p>":""}
+  <p style="margin-top:14px">${esc(S.guns.map(g=>g.name).join(" · "))}</p>`;
+  const im=$("print").querySelector("img"),go=()=>setTimeout(()=>window.print(),60);if(im&&!im.complete){im.onload=im.onerror=go}else go()}
+/* ---- season record: a short summary of each finished day, kept with the shoot from one day to the next ---- */
+const sea=()=>S.season||(S.season=[]);
+function dayRec(){const c=cardTxt(),w=sweepWin();return{date:S.date,name:S.name,bag:c.off,sh:c.sh,b:c.b,target:+S.target||0,sp:c.sp,sw:w?w.txt:"",
+  drives:S.drives.map((dv,d)=>{const x=sumD(d);return{n:dv.name,bag:dBag(d),sh:x.sh,st:dv.st||0,en:dv.en||0,wx:dv.wx||null}}),
+  guns:S.guns.map((g,i)=>{let sh=0,b=0;S.drives.forEach((_,dd)=>{const t=S.tally[i+"-"+dd];if(t){sh+=t.shots;b+=birds(t)}});return{n:g.name,b,sh}})}}
+const ukDate=d=>d?new Date(d+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+function seaHTML(){const L=sea(),has=L.some(x=>x.date===S.date);
+  let h=`<h3>Season record</h3><p class="note">Save each day once the bag is counted. It keeps the bag, cartridges, timings and wind for every drive, so you can see how each drive shoots over the season.</p><button class="btn pri" id="seaSave" style="width:100%">${has?"Update today in the season record":"Save today to the season record"}</button>`;
+  if(!L.length)return h;
+  const tb=L.reduce((a,x)=>a+x.bag,0),ts=L.reduce((a,x)=>a+x.sh,0),tk2=L.reduce((a,x)=>a+x.b,0),by={};
+  L.forEach(x=>x.drives.forEach(dv=>{if(!dv.bag&&!dv.sh&&!dv.st)return;const k=dv.n.trim().toLowerCase(),o=by[k]||(by[k]={n:dv.n,k:0,bag:0,best:null});o.k++;o.bag+=dv.bag;if(!o.best||dv.bag>o.best.bag)o.best=dv}));
+  h+=`<div class="stats" style="margin-top:14px"><div class="stat big"><div class="num">${tb}</div><small>Season bag · ${L.length} ${L.length===1?"day":"days"}</small></div><div class="stat"><div class="num">${Math.round(tb/L.length)}</div><small>Average day${tk2?" · "+(ts/tk2).toFixed(1)+"/bird":""}</small></div></div>
+  <div class="scroll"><table><tr><th>Day</th><th class="r">Bag</th><th class="r">Shots</th><th></th></tr>${L.map((x,i)=>`<tr><td>${esc(ukDate(x.date))}<br><small>${esc(x.name)}</small></td><td class="r">${x.bag}</td><td class="r">${x.sh}</td><td class="r"><button class="btn" data-srm="${i}">Remove</button></td></tr>`).join("")}</table></div>
+  <h3>Drives this season</h3><div class="scroll"><table><tr><th>Drive</th><th class="r">Shot</th><th class="r">Average</th><th>Best</th></tr>${Object.values(by).sort((a,b)=>b.bag/b.k-a.bag/a.k).map(o=>`<tr><td>${esc(o.n)}</td><td class="r">${o.k}</td><td class="r">${Math.round(o.bag/o.k)}</td><td>${o.best.bag}${o.best.wx?" · "+esc(wxTxt(o.best.wx)):""}</td></tr>`).join("")||'<tr><td colspan="4">No drives with a bag yet.</td></tr>'}</table></div>
+  <button class="btn" id="seaCsv" style="width:100%;margin-top:10px">Download season as a spreadsheet (.csv)</button>`;return h}
+function seaCsv(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"',rows=[["Date","Shoot","Drive","Bag","Shots","Start","End","Minutes","Wind from","Wind mph","Gusts mph","Temp C","Cloud %"]];
+  sea().forEach(x=>x.drives.forEach(dv=>{const w=dv.wx||{};rows.push([x.date,x.name,dv.n,dv.bag,dv.sh,dv.st?hm24(dv.st):"",dv.en?hm24(dv.en):"",mins(dv.st,dv.en)??"",w.wd!=null?compass(w.wd):"",w.ws??"",w.wg??"",w.t??"",w.cc??""])}));
+  rows.push([]);rows.push(["Date","Shoot","Gun","Birds","Shots"]);sea().forEach(x=>(x.guns||[]).forEach(g=>rows.push([x.date,x.name,g.n,g.b,g.sh])));
+  return rows.map(r=>r.map(q).join(",")).join("\r\n")}
+
 /* ---- menu ---- */
 const TABS=[["where","Who's where"],["team","Team & draw"],["rot","Rotation"],["bag","Bag"],["day","Checklist"],["data","Save & share"]];
 /* plain line icons, drawn in the text colour */
@@ -1234,8 +1321,9 @@ const ICON={me:'<circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/>
  bag:'<path d="M5 5v14M9.5 5v14M14 5v14M18.5 5v14M3 16.5l18-9"/>',
  day:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5.5-6.5"/>',
  data:'<path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'};
-$("bMenu").onclick=()=>openSheet(S.name||"Shoot day",menu,Y.gun?GTABS:TABS,"where");
-$("bMine").onclick=()=>openSheet(S.name||"Shoot day",menu,GTABS,"me");
+const gtabs=()=>Y.gun&&Y.gun.crew?[["me","My position"]].concat(GTABS.slice(1)):GTABS;
+$("bMenu").onclick=()=>openSheet(S.name||"Shoot day",menu,Y.gun?gtabs():TABS,"where");
+$("bMine").onclick=()=>openSheet(S.name||"Shoot day",menu,gtabs(),"me");
 const LISTS={
  "Before the guns arrive":["Keeper walk-round: drives, pegs out and numbered","Beaters, pickers-up, loaders and dog handlers confirmed","Radios charged and channel agreed","First aid kit, defib location and nearest A&E noted","Game cart, crates and hooks ready; larder space ready","Peg draw ready","Elevenses and lunch confirmed; transport between drives","Insurance and certificates checked for guest guns"],
  "Safety briefing":["Start and end signals. Never load before, unload straight after","Safe arc: no shooting down the line, no low birds, sky behind every shot","Where the stops, pickers-up and beaters are on every drive","Ground game today: yes or no. Foxes: yes or no","Woodcock, hen-only or cock-only rules","Walking guns: unloaded over obstacles, only shoot forward of the line","Back guns: only birds well back and high, never towards the line","Mark your birds; tell pickers-up where runners fell","Guns broken and slipped between drives and in vehicles","No alcohol until guns are put away"],
@@ -1243,8 +1331,13 @@ const LISTS={
  "End of the day":["Final bag counted and announced","Brace for each gun; rest to the game dealer","Tips for keeper and beaters","Game card handed out","Game book entry","Dogs checked; vehicles counted off","Thank beaters, pickers-up, landowner and neighbours"]};
 function cardTxt(){let off=0,sh=0,b=0,sp={};S.drives.forEach((_,d)=>{const x=sumD(d);off+=dBag(d);sh+=x.sh;b+=x.b;SP.forEach(s=>sp[s]=(sp[s]||0)+(x.sp[s]||0))});
   const dt=S.date?new Date(S.date+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"";
-  return {off,sh,b,txt:`${S.name}\n${dt}\n${n()} guns, ${S.drives.length} drives\n\n`+S.drives.map((dv,d)=>`${dv.name}: ${dBag(d)}${dv.notes?" ("+dv.notes+")":""}`).join("\n")+`\n\nSpecies: ${SP.filter(s=>sp[s]).map(s=>s+" "+sp[s]).join(", ")||"none logged"}\nTOTAL BAG: ${off} head (${brace(off)})${S.target?", target "+S.target:""}\nCartridges: ${sh}${b?" · "+(sh/b).toFixed(1)+" per bird":""}\n\nTeam: ${S.guns.map(g=>g.name).join(", ")}`}}
+  return {off,sh,b,sp,dt,txt:`${S.name}\n${dt}\n${n()} guns, ${S.drives.length} drives\n\n`+S.drives.map((dv,d)=>`${dv.name}: ${dBag(d)}${dv.notes?" ("+dv.notes+")":""}`).join("\n")+`\n\nSpecies: ${SP.filter(s=>sp[s]).map(s=>s+" "+sp[s]).join(", ")||"none logged"}\nTOTAL BAG: ${off} head (${brace(off)})${S.target?", target "+S.target:""}\nCartridges: ${sh}${b?" · "+(sh/b).toFixed(1)+" per bird":""}\n\nTeam: ${S.guns.map(g=>g.name).join(", ")}`+(sweepWin()?"\n"+sweepWin().txt:"")}}
 function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
+ if(gm&&gm.crew&&tab==="me"){const tp=gm.crew,mine=dv.extra.map((x,i)=>({x,i})).filter(o=>o.x.t===tp),cen=pegMid();
+  return `<div class="note" style="margin-bottom:6px">${esc(gm.name)} · ${CREW[tp]||"Helper"} · ${esc(dv.name)}</div>${stHTML(dv,gm)}
+  ${mine.length?`<div class="where">${mine.map(o=>`<button data-gox="${o.i}"><b>${XS[tp]}</b><span>${esc(o.x.note||XT[tp])}<small>${me?Math.round(dist(me,[o.x.lat,o.x.lng]))+" m away":"On the map"}${tp==="beat"?" · line "+beatLine(o.x,cen).len+" m":""}</small></span></button>`).join("")}</div>`:`<p class="note">Nothing is marked for ${tp==="beat"?"the beaters":tp==="pick"?"the pickers-up":"the stops"} on this drive yet.</p>`}
+  <h3>The day</h3><div class="scroll"><table><tr><th>Drive</th><th>Marked for you</th><th>Time</th></tr>${S.drives.map(x=>{const k=(x.extra||[]).filter(e=>e.t===tp);return `<tr><td>${esc(x.name)}</td><td>${k.length?esc(k.map(e=>e.note||XT[tp]).join(", ")):"–"}</td><td>${x.st?hhmm(x.st):"–"}</td></tr>`}).join("")}</table></div>
+  <p class="note" style="margin-top:10px">Use the arrows at the top to change drive. Tap a position to see it on the map.</p>`}
  if(gm&&tab==="me"){const g=gm.g;if(!S.guns[g])return '<p class="note">You are not on the team list for this day. Ask the organiser.</p>';
   const p=peg(g,d),r=role(g,d),sp={};let ts=0,tb=0;
   const rows=S.drives.map((x,dd)=>{const t=S.tally[g+"-"+dd]||{shots:0,sp:{}},b=birds(t),rr=role(g,dd);ts+=t.shots;tb+=b;SP.forEach(k=>{if(t.sp[k])sp[k]=(sp[k]||0)+t.sp[k]});return `<tr><td>${esc(x.name)}</td><td class="r">${rr==="P"?peg(g,dd):rr}</td><td class="r">${t.shots}</td><td class="r">${b}</td></tr>`}).join("");
@@ -1255,10 +1348,12 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
  if(gm&&tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Your login</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span><br>Logged in as ${esc(S.guns[gm.g]?S.guns[gm.g].name:gm.name)}</p><div class="row"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="gunOut">Log out</button></div>`;
  if(gm&&tab!=="where"&&tab!=="rot")return "";
  if(tab==="where"){const order=S.guns.map((_,g)=>g).sort((a,b)=>peg(a,d)-peg(b,d)),x=sumD(d);
-  return `<div class="stats"><div class="stat big"><div class="num">${gm?(mt?birds(mt):0):dBag(d)}</div><small>${gm?"My birds · "+esc(dv.name):esc(dv.name)+" bag"}</small></div><div class="stat"><div class="num">${gm?(mt?mt.shots:0):x.sh}</div><small>${gm?"My shots this drive":"Cartridges this drive"}</small></div></div>
-  <div class="where">${order.map(g=>{const p=peg(g,d),r=role(g,d),pt=dv.pegs[p];return `<button data-goto="${p}"><b>${r==="P"?p:r}</b><span>${esc(S.guns[g].name)}<small>${r!=="P"?roleTxt[r]+", peg "+p+" empty":pt?(me?Math.round(dist(me,pt))+" m away":"On map"):'<span class="warn">Peg not on map yet</span>'}${S.tally[g+"-"+d]?" · "+birds(S.tally[g+"-"+d])+" down":""}</small></span></button>`}).join("")}</div>${gm?"":`
+  return `<div class="stats"${gm&&gm.crew?' style="display:none"':""}><div class="stat big"><div class="num">${gm?(mt?birds(mt):0):dBag(d)}</div><small>${gm?"My birds · "+esc(dv.name):esc(dv.name)+" bag"}</small></div><div class="stat"><div class="num">${gm?(mt?mt.shots:0):x.sh}</div><small>${gm?"My shots this drive":"Cartridges this drive"}</small></div></div>
+  ${stHTML(dv,gm)}<div class="where">${order.map(g=>{const p=peg(g,d),r=role(g,d),pt=dv.pegs[p];return `<button data-goto="${p}"><b>${r==="P"?p:r}</b><span>${esc(S.guns[g].name)}<small>${r!=="P"?roleTxt[r]+", peg "+p+" empty":pt?(me?Math.round(dist(me,pt))+" m away":"On map"):'<span class="warn">Peg not on map yet</span>'}${S.tally[g+"-"+d]?" · "+birds(S.tally[g+"-"+d])+" down":""}</small></span></button>`}).join("")}</div>${gm?"":`
   <div class="row" style="margin-top:12px"><div class="f"><label>Pickers-up count (official drive bag)</label><input data-pick type="number" inputmode="numeric" value="${esc(dv.picked)}" placeholder="Blank uses gun tally"></div></div>
   <div class="f"><label>Drive notes</label><input data-dnote value="${esc(dv.notes)}"></div>
+  <div class="f" style="margin-top:10px"><label>Safe arcs on the map</label><select data-arc>${[[0,"Off"],[60,"Narrow, 60°"],[90,"Standard, 90°"],[120,"Wide, 120°"]].map(([v,l])=>`<option value="${v}" ${(+dv.arc||0)===v?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${dv.arc?`<div class="row" style="margin-top:8px"><button class="btn" style="flex:1" data-arct="-10">Turn left</button><button class="btn" style="flex:1" data-arct="10">Turn right</button><button class="btn" style="flex:1" data-arct="180">Flip</button></div>${dv.arcBr!=null?`<button class="btn" style="width:100%" data-arct="0">Face where the birds come from</button>`:""}<p class="note" style="margin-top:8px">A fan 60 m long in front of each standing gun, ${dv.arcBr!=null?"set by hand":"facing where the birds come from"}. It turns red if a picker-up, stop, vehicle or no-shoot marker is inside it within 150 m. A guide only: the briefing and each gun's own judgement come first.</p>`:""}
   <div class="row" style="margin-top:10px"><button class="btn" id="undo">Undo last tally</button><select id="copyFrom" style="flex:1"><option value="">Copy pegs from another drive…</option>${S.drives.map((x,i)=>i===d?"":`<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div><div class="row"><button class="btn" id="libOne">Save this drive</button>${lib().length?`<select id="libPick" style="flex:1"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`}`}
  if(tab==="team"){const seen={};S.guns.forEach(g=>seen[g.draw]=(seen[g.draw]||0)+1);const dup=Object.keys(seen).filter(k=>seen[k]>1);
   return `<div class="row"><div class="f"><label>Shoot</label><input data-s="name" value="${esc(S.name)}"></div><div class="f"><label>Date</label><input data-s="date" type="date" value="${esc(S.date)}"></div><div class="f"><label>Bag target</label><input data-s="target" type="number" inputmode="numeric" value="${esc(S.target)}"></div></div>
@@ -1270,6 +1365,7 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
   <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
   <h3>Gun logins</h3><p class="note">A gun with a PIN can log in with their name, exactly as written above, and that PIN. They see the drives and pegs and log their own shots and birds. They cannot change anything else. Clear a PIN to remove their access.</p><button class="btn" id="pinAll" style="width:100%">Give every gun a PIN</button>
+  <h3>Beaters and pickers-up</h3><p class="note">Give a helper a name and PIN and they can log in to see the map, where their line or position is on each drive, and the start and stop signals. They cannot change anything or see the bag. One shared name and PIN for all the beaters works too.</p>${(S.crew||[]).map((c,i)=>`<div class="gun cw"><input data-cn="${i}" value="${esc(c.name)}" placeholder="Name" aria-label="Helper name"><select data-cr="${i}" aria-label="Role">${Object.entries(CREW).map(([k,l])=>`<option value="${k}" ${c.role===k?"selected":""}>${l}</option>`).join("")}</select><input data-cp="${i}" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="PIN" value="${esc(c.pin||"")}"><button data-crm="${i}" aria-label="Remove helper">✕</button></div>`).join("")}<button class="btn" id="crewAdd" style="width:100%">Add a helper login</button>
   <h3>Master login</h3><p class="note">This name and PIN logs in with full control, the same as the organiser email login. Use at least 4 digits and keep it to yourself.</p><div class="row"><div class="f"><label>Name</label><input data-mn value="${esc((S.master||{}).name||"")}" autocomplete="off"></div><div class="f"><label>PIN</label><input data-mp type="text" inputmode="numeric" maxlength="8" autocomplete="off" value="${esc((S.master||{}).pin||"")}"></div></div>
   <h3>Today's drives</h3><p class="note">In the order you will shoot them. ${lib().length?"Pick a saved drive to load its pegs and markers into that slot.":"Save your drives below and you can load them into any slot on another day."}</p>${S.drives.map((x,i)=>`<div class="f slot"><label>Drive ${i+1}</label><input data-dn="${i}" value="${esc(x.name)}">${lib().length?`<select data-ld="${i}"><option value="">Load a saved drive…</option>${libOpts()}</select>`:""}</div>`).join("")}<h3>Saved drives</h3><p class="note">Your whole ground, kept from one shoot day to the next: peg positions, beaters' lines and where the birds come from. Resetting the day does not remove them.</p><button class="btn" id="libAll" style="width:100%">Save all of today's drives</button>${lib().length?`<div class="lib">${lib().map((x,k)=>`<div><span><b>${esc(x.name)}</b><small>${Object.keys(x.pegs).length} pegs, ${x.extra.length} markers</small></span><button class="btn" data-lrm="${k}">Remove</button></div>`).join("")}</div>`:'<p class="note">No saved drives yet.</p>'}`}
  if(tab==="rot")return `<p class="note">${gm?"Where everyone stands on each drive. W is walking, B is back gun.":"Tap a cell to switch standing, walking (W) and back gun (B)."}</p><div class="scroll"><table class="rot"><tr><th>Gun</th>${S.drives.map(x=>`<th class="r">${esc(x.name)}</th>`).join("")}</tr>${S.guns.map((g,i)=>`<tr><td>${esc(g.name)}</td>${S.drives.map((_,dd)=>{const r=role(i,dd);return `<td class="r"><button class="cell ${r}" data-c="${i}-${dd}">${r==="P"?peg(i,dd):r+" "+peg(i,dd)}</button></td>`}).join("")}</tr>`).join("")}</table></div>`;
@@ -1278,7 +1374,11 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
   return `<div class="stats"><div class="stat big"><div class="num">${c.off}</div><small>Total bag · ${brace(c.off)}${S.target?" · "+pct+"% of "+esc(S.target):""}</small></div><div class="stat"><div class="num">${c.sh}</div><small>Cartridges${c.b?" · "+(c.sh/c.b).toFixed(1)+"/bird":""}</small></div></div>
   <div class="scroll"><table><tr><th>Drive</th><th class="r">Guns</th><th class="r">Picked</th><th class="r">Shots</th></tr>${S.drives.map((x,dd)=>{const s=sumD(dd);return `<tr><td>${esc(x.name)}</td><td class="r">${s.b}</td><td class="r">${x.picked!==""?esc(x.picked):"–"}</td><td class="r">${s.sh}</td></tr>`}).join("")}</table></div>
   <h3>By gun</h3><div class="scroll"><table><tr><th>Gun</th><th class="r">Birds</th><th class="r">Shots</th><th class="r">Per bird</th></tr>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="r">${r.b}</td><td class="r">${r.sh}</td><td class="r">${r.b?(r.sh/r.b).toFixed(1):"–"}</td></tr>`).join("")}</table></div>
-  <h3>Game card</h3><pre>${esc(c.txt)}</pre><button class="btn pri" data-share="card">Share game card</button>`}
+  <h3>Timings</h3><div class="scroll"><table><tr><th>Drive</th><th>Start</th><th>End</th><th class="r">Min</th></tr>${S.drives.map((x,dd)=>{const m=mins(x.st,x.en);return `<tr><td>${esc(x.name)}${x.wx?"<br><small>"+esc(wxTxt(x.wx))+"</small>":""}</td><td><input class="tin" type="time" data-ts="${dd}:st" value="${x.st?hm24(x.st):""}" aria-label="Start time"></td><td><input class="tin" type="time" data-ts="${dd}:en" value="${x.en?hm24(x.en):""}" aria-label="End time"></td><td class="r">${m!=null?m:"–"}</td></tr>`}).join("")}</table></div>
+  <p class="note" style="margin-top:8px">Set by Start drive and End drive in Who's where. Correct a time here if you tapped late.</p>
+  <h3>Sweepstake</h3><p class="note">Each gun's guess at the day's bag. Closest wins.</p>${S.guns.map((g,i)=>`<div class="gun sw"><span class="n">${i+1}</span><span>${esc(g.name)}</span><input data-sw="${i}" type="number" inputmode="numeric" placeholder="Guess" aria-label="Guess" value="${esc((S.sweep||{})[i]??"")}"></div>`).join("")}
+  <p class="note">${sweepWin()?esc(sweepWin().txt.replace("Sweepstake: ","Closest so far: ")):"No guesses yet."}</p>
+  <h3>Game card</h3><pre>${esc(c.txt)}</pre><div class="row"><button class="btn pri" data-share="card" style="flex:1">Share game card</button><button class="btn" id="cardPdf" style="flex:1">Print or save as PDF</button></div>${seaHTML()}`}
  if(tab==="day")return Object.entries(LISTS).map(([h,items])=>`<h3>${esc(h)}</h3><div class="chk">${items.map((it,i)=>`<label><input type="checkbox" data-k="${esc(h+i)}" ${S.checks[h+i]?"checked":""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("");
  if(tab==="data")return `<h3 style="margin-top:0">Offline map</h3><div class="off" id="offBox" style="margin-bottom:18px">${offHTML()}</div><h3>Sync</h3><p class="note"><span id="syncMsg">${esc(syncMsg)}</span>${Y.master?"<br>Logged in as "+esc(Y.master.name)+" (master)":Y.sess&&Y.sess.email?"<br>Signed in as "+esc(Y.sess.email):""}</p><div class="row" style="margin-bottom:18px"><button class="btn" id="syncNow" style="flex:1">Sync now</button><button class="btn" id="signOut">Sign out</button></div><h3>Share and back up</h3><p class="note">Everything saves on this phone and syncs to your other devices when there is signal. Use these to send pegs to the keeper or back up the day.</p>
   <div style="display:grid;gap:8px"><button class="btn pri" data-share="pegs">Share this drive's pegs (Google Maps links)</button>
@@ -1341,7 +1441,7 @@ document.addEventListener("click",e=>{
     else if(a.dataset.a==="shotm"){if(!t.shots){toast("No shots to remove");return}t.shots--;S.log.push({g,d,k:"shots",v:-1});toast("One shot removed")}
     else{const s=a.dataset.s;t.sp[s]=(t.sp[s]||0)+1;S.log.push({g,d,k:s,v:1});toast(S.guns[g].name+": "+s)}
     if(S.log.length>500)S.log.shift();save();draw();refresh();return}
-  if(Y.gun&&e.target.closest("[data-addx],[data-bl],[data-turn],[data-rm],[data-c]"))return;
+  if(Y.gun&&e.target.closest("[data-addx],[data-bl],[data-turn],[data-rm],[data-c],[data-arct],[data-srm],[data-crm],#dStart,#dEnd,#seaSave,#crewAdd"))return;
   const ax=e.target.closest("[data-addx]");
   if(ax){const ll=edit||!me?[map.getCenter().lat,map.getCenter().lng]:me;D().extra.push({t:ax.dataset.addx,lat:+ll[0].toFixed(6),lng:+ll[1].toFixed(6),note:""});save();closeSheet();draw();toast(XT[ax.dataset.addx]+" added");return}
   const bl=e.target.closest("[data-bl]");
@@ -1370,11 +1470,23 @@ document.addEventListener("click",e=>{
   if(e.target.dataset.first){firstPick(e.target.dataset.first);return}
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{Y.twipe=1;Y.td={};S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
-  if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib,M=S.master;S=blank();if(L)S.lib=L;if(M)S.master=M;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib,M=S.master,N=S.season,C=S.crew;S=blank();if(L)S.lib=L;if(M)S.master=M;if(N)S.season=N;if(C)S.crew=C;save();draw();refresh();toast("Day reset. Saved drives and season kept")});
   const lb=e.target.closest("[data-listen]");
   if(lb){const g=+lb.dataset.listen;if(Y.gun&&g!==Y.gun.g)return;if(LS.on)lsStop();else lsStart(g);return}
   if(id==="lsLockBtn"){lsLock(true);return}
   if(id==="lsShare"){share("Shoot Day shot listening trial\n"+(S.drives[LS.d]?S.drives[LS.d].name:"")+", heard "+LS.heard+", counted "+LS.counted+"\ntime peak overload jolt sensor sens counted\n"+LS.log.map(x=>[x.t,x.pk,x.cl,x.j,x.m,x.s,x.ok].join(" ")).join("\n"));return}
+  if(id==="dStart"){if(D().st)twice("ds",()=>sigSend("start"));else sigSend("start");return}
+  if(id==="dEnd"){sigSend("stop");return}
+  const at=e.target.closest("[data-arct]");
+  if(at){const k=+at.dataset.arct,dv=D();buzz();if(!k)delete dv.arcBr;else dv.arcBr=(arcBr(dv)+k+360)%360;save();draw();refresh();return}
+  const gx=e.target.closest("[data-gox]");
+  if(gx){const i=+gx.dataset.gox,x=D().extra[i];if(!x)return;closeSheet();map.setView([x.lat,x.lng],Math.max(map.getZoom(),18));sel="e"+i;draw();openExtra(i);reveal([x.lat,x.lng]);return}
+  if(id==="cardPdf"){cardPrint();return}
+  if(id==="seaSave"){const r=dayRec(),L=sea(),i=L.findIndex(x=>x.date===r.date);if(i<0)L.push(r);else L[i]=r;L.sort((a,b)=>a.date<b.date?1:-1);save();refresh();toast(i<0?"Day saved to the season record":"Season record updated");return}
+  if(id==="seaCsv"){dl("eashing-season.csv",seaCsv(),"text/csv");return}
+  if(e.target.dataset.srm!=null){const k=+e.target.dataset.srm;twice("srm"+k,()=>{sea().splice(k,1);save();refresh();toast("Day removed from the season record")});return}
+  if(id==="crewAdd"){(S.crew=S.crew||[]).push({name:"",pin:"",role:"beat"});save();refresh();return}
+  if(e.target.dataset.crm!=null){const k=+e.target.dataset.crm;twice("crm"+k,()=>{S.crew.splice(k,1);save();refresh();toast("Helper login removed")});return}
   if(id==="wxNow"){toast(navigator.onLine?"Refreshing weather":"No signal");wxLoad(true);return}
   if(id==="gunOut")twice("go",()=>gunOut());
   if(id==="pinAll"){let k=0;S.guns.forEach(g=>{if(!g.pin){g.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);k++}});save();refresh();toast(k?k+(k===1?" PIN set":" PINs set"):"Every gun already has a PIN")}
@@ -1391,6 +1503,9 @@ document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;if(Y.gun)r
   if(ds.mn!=null||ds.mp!=null){const m=S.master||(S.master={name:"",pin:""});
     if(ds.mn!=null){if(el.value.trim())m.name=el.value.trim()}else{const v=el.value.replace(/\D/g,"").slice(0,8);if(v!==el.value)el.value=v;if(v.length>=4)m.pin=v}
     if(m.name&&m.pin)save();return}
+  if(ds.sw!=null){const w=S.sweep||(S.sweep={});if(el.value==="")delete w[ds.sw];else w[ds.sw]=+el.value;save();return}
+  if(ds.cn!=null){S.crew[+ds.cn].name=el.value;save();return}
+  if(ds.cp!=null){const v=el.value.replace(/\D/g,"").slice(0,6);if(v!==el.value)el.value=v;S.crew[+ds.cp].pin=v;save();return}
   if(ds.gp!=null){const v=el.value.replace(/\D/g,"").slice(0,6);if(v!==el.value)el.value=v;if(v)S.guns[+ds.gp].pin=v;else delete S.guns[+ds.gp].pin;save();return}
   if(ds.s){S[ds.s]=el.value;if(ds.s==="walk")S.over={};save();draw();if(el.tagName==="SELECT")refresh();if(ds.s==="name")$("shT").textContent=el.value}
   else if(ds.gn!=null){S.guns[+ds.gn].name=el.value;save();draw()}
@@ -1399,6 +1514,10 @@ document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;if(Y.gun)r
   else if(ds.pick!=null){D().picked=el.value;save();header()}
   else if(ds.dnote!=null){D().notes=el.value;save()}});
 document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(el.id==="lsSens"){LS.sens=+el.value;try{localStorage.setItem("shootday-sens",LS.sens)}catch(x){}return}if(Y.gun)return;
+  if(ds.sw!=null){refresh();return}
+  if(ds.cr!=null){S.crew[+ds.cr].role=el.value;save();return}
+  if(ds.arc!=null){const dv=D(),v=+el.value;if(v)dv.arc=v;else{delete dv.arc;delete dv.arcBr}save();draw();refresh();return}
+  if(ds.ts!=null){const [dd,k]=ds.ts.split(":"),x=S.drives[+dd];if(!x)return;if(!el.value)delete x[k];else{const b=new Date(x[k]||x.st||x.en||Date.now()),[h,m]=el.value.split(":");b.setHours(+h,+m,0,0);x[k]=+b}save();refresh();return}
   if(ds.gd!=null){S.guns[+ds.gd].draw=Math.min(n(),Math.max(1,+el.value||1));save();draw();refresh()}
   if(ds.ng!=null){const k=+el.value;while(S.guns.length<k)S.guns.push({name:"Gun "+(S.guns.length+1),draw:S.guns.length+1});S.guns.length=k;save();draw();refresh()}
   if(ds.nd!=null){const k=+el.value;while(S.drives.length<k)S.drives.push({name:"Drive "+(S.drives.length+1),notes:"",picked:"",pegs:{},extra:[]});S.drives.length=k;S.cur=Math.min(S.cur,k-1);save();draw();refresh()}
@@ -1420,7 +1539,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 offCount();
 
-draw();
+draw();crewUI();sigCheck();
 wxShow();wxLoad();
 if(!Y.gun&&!Object.keys(D().pegs).length)setTimeout(()=>toast("Walk to peg 1 and tap “Peg 1 where I stand”"),800);
 }

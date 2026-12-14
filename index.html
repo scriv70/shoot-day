@@ -838,7 +838,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:4
 .sp button{min-height:62px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--green);font-size:12px;font-weight:400;letter-spacing:.1em;text-transform:uppercase}
 .sp button span{display:block;font:300 22px var(--serif);letter-spacing:0;text-transform:none}
 .sp button:active,.shot .btn:active,.tabs button:active{transform:scale(.97)}
-.gun{display:grid;grid-template-columns:30px minmax(0,1fr) 62px 84px;gap:6px;align-items:center;margin-bottom:6px}
+.gun{display:grid;grid-template-columns:30px minmax(0,1fr) 76px 80px;gap:6px;align-items:center;margin-bottom:6px}
 .gun .n{font:300 20px var(--serif);color:var(--mut);text-align:center}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}th{font-size:11px;color:var(--mut);font-weight:400;letter-spacing:.12em;text-transform:uppercase}
@@ -1361,7 +1361,7 @@ function menu(tab){const d=S.cur,dv=D(),gm=Y.gun,mt=gm?S.tally[gm.g+"-"+d]:null;
   <div class="f"><label>Drives</label><select data-nd>${Array.from({length:10},(_,i)=>i+1).map(v=>`<option ${v===S.drives.length?"selected":""}>${v}</option>`).join("")}</select></div>
   <div class="f"><label>Move each drive</label><select data-s="rule">${[["2","Up 2"],["3","Up 3"],["1","Up 1"],["-2","Down 2"],["0","Stay put"]].map(([v,l])=>`<option value="${v}" ${S.rule===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
   <div class="f" style="margin-bottom:12px"><label>Alternating guns</label><select data-s="walk">${[["none","Everyone stands every drive"],["W","Odd draws walk drives 1,3,5; evens 2,4,6"],["B","Odd draws back-gun drives 1,3,5; evens 2,4,6"]].map(([v,l])=>`<option value="${v}" ${S.walk===v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <h3>Team (name, drawn peg, PIN)</h3>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><input data-gd="${i}" type="number" inputmode="numeric" min="1" max="${n()}" value="${g.draw}" aria-label="Drawn peg"><input data-gp="${i}" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="PIN" value="${esc(g.pin||"")}"></div>`).join("")}
+  <h3>Team (name, drawn peg, PIN)</h3><p class="note">Add everyone the night before. Once pegs are drawn, pick each gun’s peg from the list. If another gun holds that peg, the two swap, so no peg is ever doubled.</p>${S.guns.map((g,i)=>`<div class="gun"><span class="n">${i+1}</span><input data-gn="${i}" value="${esc(g.name)}"><select data-gd="${i}" aria-label="Drawn peg" style="padding-left:8px;padding-right:2px">${S.guns.map((_,k)=>`<option value="${k+1}" ${g.draw===k+1?"selected":""}>${k+1}</option>`).join("")}</select><input data-gp="${i}" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="PIN" value="${esc(g.pin||"")}"></div>`).join("")}
   <p class="note">${dup.length?'<span style="color:var(--warn)">Two guns share peg '+dup.join(", ")+"</span>":"Draw is clean: one gun per peg."}</p>
   <button class="btn pri" id="doDraw">Draw pegs at random</button>
   <h3>Gun logins</h3><p class="note">A gun with a PIN can log in with their name, exactly as written above, and that PIN. They see the drives and pegs and log their own shots and birds. They cannot change anything else. Clear a PIN to remove their access.</p><button class="btn" id="pinAll" style="width:100%">Give every gun a PIN</button>
@@ -1518,7 +1518,7 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(el.id=
   if(ds.cr!=null){S.crew[+ds.cr].role=el.value;save();return}
   if(ds.arc!=null){const dv=D(),v=+el.value;if(v)dv.arc=v;else{delete dv.arc;delete dv.arcBr}save();draw();refresh();return}
   if(ds.ts!=null){const [dd,k]=ds.ts.split(":"),x=S.drives[+dd];if(!x)return;if(!el.value)delete x[k];else{const b=new Date(x[k]||x.st||x.en||Date.now()),[h,m]=el.value.split(":");b.setHours(+h,+m,0,0);x[k]=+b}save();refresh();return}
-  if(ds.gd!=null){S.guns[+ds.gd].draw=Math.min(n(),Math.max(1,+el.value||1));save();draw();refresh()}
+  if(ds.gd!=null){const me2=S.guns[+ds.gd],was=me2.draw,v=Math.min(n(),Math.max(1,+el.value||1)),other=S.guns.find(x=>x!==me2&&x.draw===v);me2.draw=v;if(other){other.draw=was;toast(other.name+" moves to peg "+was)}save();draw();refresh()}
   if(ds.ng!=null){const k=+el.value;while(S.guns.length<k)S.guns.push({name:"Gun "+(S.guns.length+1),draw:S.guns.length+1});S.guns.length=k;save();draw();refresh()}
   if(ds.nd!=null){const k=+el.value;while(S.drives.length<k)S.drives.push({name:"Drive "+(S.drives.length+1),notes:"",picked:"",pegs:{},extra:[]});S.drives.length=k;S.cur=Math.min(S.cur,k-1);save();draw();refresh()}
   if(ds.k!=null){S.checks[ds.k]=el.checked;save()}

@@ -809,7 +809,7 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 .f{display:grid;gap:4px;flex:1 1 140px}.f label{font-size:12px;color:var(--mut);font-weight:400;letter-spacing:.12em;text-transform:uppercase}
 input,select{background:var(--card);border:1px solid var(--line);border-radius:4px;font-weight:300;padding:9px 10px;min-height:48px;width:100%}
 .tal{display:flex;gap:16px;margin:6px 0 12px;color:var(--mut);font-size:14px}.tal b{font:300 32px var(--serif);color:var(--ink);margin-right:4px}
-.shot{display:grid;grid-template-columns:1fr 84px;gap:8px;margin-bottom:8px}
+.shot{display:grid;grid-template-columns:1fr 76px 76px;gap:8px;margin-bottom:8px}
 .shot .btn{min-height:62px;font-size:16px}
 .sp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sp button{min-height:62px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--green);font-size:12px;font-weight:400;letter-spacing:.1em;text-transform:uppercase}
@@ -1163,7 +1163,7 @@ function lsStop(quiet){if(!LS.on)return;lsDone();LS.on=false;removeEventListener
 function lsHTML(g){if(!navigator.mediaDevices)return "";const mine=LS.on&&LS.g===g&&LS.d===S.cur;
   return `<div class="lsn"><button class="btn${mine?" pri":""}" data-listen="${g}">${mine?"Stop listening":"Count my shots by sound"}</button>
   ${mine?`<p class="note">Heard ${LS.heard} ${LS.heard===1?"bang":"bangs"}, counted ${LS.counted}. ${LS.motion?"Using sound and recoil.":"Using sound only so far."}</p><button class="btn" id="lsLockBtn">Lock screen for pocket</button>`
-    :`<p class="note">Trial. Keep the app open and put the phone in a jacket pocket on the side away from the gun. Fix any miscount with Shot +1 or Undo.</p>`}
+    :`<p class="note">Trial. Keep the app open and put the phone in a jacket pocket on the side away from the gun. Fix any miscount with Shot +1 or −1.</p>`}
   <div class="f"><label>Sensitivity</label><select id="lsSens">${["Low: fewer false counts","Normal","High: catches more"].map((l,i)=>`<option value="${i}" ${i===LS.sens?"selected":""}>${l}</option>`).join("")}</select></div>
   ${LS.log.length?`<button class="btn" id="lsShare">Share trial log</button>`:""}</div>`}
 {const b=$("lkU");let h=null;const up=()=>{clearTimeout(h);b.classList.remove("hold")};
@@ -1171,7 +1171,7 @@ function lsHTML(g){if(!navigator.mediaDevices)return "";const mine=LS.on&&LS.g==
   ["pointerup","pointerleave","pointercancel"].forEach(k=>b.addEventListener(k,up))}
 document.addEventListener("visibilitychange",()=>{if(LS.on&&document.visibilityState==="visible"){try{LS.ctx.resume()}catch(e){}}});
 function tallyHTML(g){const d=S.cur,t=T(g,d);return `<div class="tal"><span><b>${t.shots}</b>shots</span><span><b>${birds(t)}</b>down</span><span><b>${birds(t)?(t.shots/birds(t)).toFixed(1):"–"}</b>per bird</span></div>
-  <div class="shot"><button class="btn pri" data-a="shot" data-g="${g}">Shot +1</button><button class="btn" data-a="shot2" data-g="${g}">+2</button></div>
+  <div class="shot"><button class="btn pri" data-a="shot" data-g="${g}">Shot +1</button><button class="btn" data-a="shot2" data-g="${g}">+2</button><button class="btn" data-a="shotm" data-g="${g}" aria-label="Remove one shot">−1</button></div>
   <div class="sp">${SP.map(s=>`<button data-a="bird" data-g="${g}" data-s="${s}">${s}<span>${t.sp[s]||0}</span></button>`).join("")}</div>${lsHTML(g)}`}
 function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
   openSheet("Peg "+p,()=>{const r=g<0?"P":role(g,d);let h=`<div class="note" style="margin-bottom:6px">${g<0?"No gun on this peg":esc(S.guns[g].name)+" · "+roleTxt[r]}${me&&pt?" · "+Math.round(dist(me,pt))+" m from you":""}</div>`;
@@ -1299,6 +1299,7 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-a]");
   if(a){const g=+a.dataset.g,d=S.cur;if(Y.gun&&g!==Y.gun.g)return;const t=T(g,d);buzz();tk(g+"-"+d);
     if(a.dataset.a==="shot"){t.shots++;S.log.push({g,d,k:"shots",v:1})}else if(a.dataset.a==="shot2"){t.shots+=2;S.log.push({g,d,k:"shots",v:2})}
+    else if(a.dataset.a==="shotm"){if(!t.shots){toast("No shots to remove");return}t.shots--;S.log.push({g,d,k:"shots",v:-1});toast("One shot removed")}
     else{const s=a.dataset.s;t.sp[s]=(t.sp[s]||0)+1;S.log.push({g,d,k:s,v:1});toast(S.guns[g].name+": "+s)}
     if(S.log.length>500)S.log.shift();save();draw();refresh();return}
   if(Y.gun&&e.target.closest("[data-addx],[data-bl],[data-turn],[data-rm],[data-c]"))return;

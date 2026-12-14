@@ -734,6 +734,17 @@ body.gunmode #bar{grid-template-columns:1.6fr 1fr}
 #homeP:focus,#homeE:focus,#homeN:focus,#homeK:focus{border-color:var(--stone);box-shadow:0 0 0 2px var(--stone)}
 #homeOk,#homeGo2{width:100%;min-height:56px;border-radius:999px;border:0;background:var(--stone);color:var(--deep);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 #homeM,#homeGM{min-height:20px;font:400 14px var(--sans);letter-spacing:.04em;color:var(--stone)}
+#lock{position:fixed;inset:0;z-index:9500;background:var(--deep);color:var(--stone);display:grid;place-items:center;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none}
+#lock[hidden]{display:none}
+.lk-in{display:grid;justify-items:center;gap:10px}
+#lock small{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--sage)}
+#lkN{font:300 96px var(--serif);line-height:1}
+#lkT{font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+#lkS{font-size:14px;color:var(--sage);margin:0;max-width:280px}
+#lkU{position:relative;overflow:hidden;margin-top:28px;min-height:64px;min-width:240px;border-radius:999px;border:1px solid var(--sage);background:none;color:var(--stone);font:400 14px var(--sans);letter-spacing:.2em;text-transform:uppercase}
+#lkU i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--stone);opacity:.25}
+#lkU.hold i{width:100%;transition:width 1.2s linear}
+.lsn{margin-top:12px;display:grid;gap:8px}.lsn .btn{width:100%}.lsn .note{margin:0}
 .slot{margin-bottom:12px}.slot select{margin-top:6px;width:100%}
 .lib{margin-top:10px;border-top:1px solid var(--line)}.lib>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lib span{flex:1;min-width:0}.lib b{display:block;font:400 17px var(--serif)}.lib small{color:var(--mut);font-size:13px}
@@ -857,6 +868,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
   <button id="bMenu">Menu</button>
 </div>
 <div id="sheet" role="dialog" aria-modal="true"><div class="sh"><h2 id="shT"></h2><button id="shX" aria-label="Close">✕</button></div><div class="tabs" id="shTabs"></div><div class="sb" id="shB"></div></div>
+<div id="lock" hidden><div class="lk-in"><small>Listening for shots</small><div id="lkN">0</div><span id="lkT"></span><p id="lkS"></p><button id="lkU" type="button">Hold to unlock<i></i></button></div></div>
 <div id="toast"></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1095,7 +1107,7 @@ if(navigator.geolocation){navigator.geolocation.watchPosition(p=>{me=[p.coords.l
 else $("gps").textContent="No GPS on this device";
 
 /* ---- drives ---- */
-const go=d=>{S.cur=Math.max(0,Math.min(S.drives.length-1,d));sel=null;closeSheet();draw();save();const pts=Object.values(D().pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})};
+const go=d=>{if(LS.on&&d!==LS.d)lsStop(true);S.cur=Math.max(0,Math.min(S.drives.length-1,d));sel=null;closeSheet();draw();save();const pts=Object.values(D().pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})};
 $("dprev").onclick=()=>go(S.cur-1);$("dnext").onclick=()=>go(S.cur+1);$("dsel").onchange=e=>go(+e.target.value);
 
 /* ---- sheet ---- */
@@ -1109,9 +1121,58 @@ function closeSheet(){$("sheet").classList.remove("on");sheetRender=null;if(sel)
 $("shX").onclick=closeSheet;
 $("shTabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;sheetTab=b.dataset.tab;$("shTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("shB").innerHTML=sheetRender(sheetTab);$("shB").scrollTop=0;wire()};
 
+/* ---- trial: count a gun's own shots from the phone in their jacket pocket ----
+   A shot is a sudden very loud bang. A neighbour's gun is nearly as loud to a phone microphone, so the bang must also
+   come with a jolt from the recoil, felt by the phone's movement sensor. With no movement sensor it falls back to how
+   long the bang overloads the microphone. Every bang heard is kept in a short log so the settings can be tuned. */
+const LS={on:false,g:0,d:0,ctx:null,stream:null,node:null,src:null,bg:.01,prev:0,last:0,pend:null,jolts:[],motion:false,heard:0,counted:0,log:[],sens:Math.min(2,Math.max(0,+(localStorage.getItem("shootday-sens")||1)))};
+const LSP=[{j:9,c:60},{j:6,c:30},{j:3.5,c:12}];   /* per sensitivity: jolt in m/s2, overloaded samples */
+function lsAudio(e){const x=e.inputBuffer.getChannelData(0);let pk=0,cl=0,sq=0;
+  for(let i=0;i<x.length;i++){const a=x[i]<0?-x[i]:x[i];if(a>pk)pk=a;if(a>.9)cl++;sq+=a*a}
+  const now=performance.now();
+  if(LS.pend&&now-LS.pend.t<70){LS.pend.cl+=cl;if(pk>LS.pend.pk)LS.pend.pk=pk}
+  if(pk>=.6&&pk>LS.bg*10&&LS.prev<pk*.6&&now-LS.last>110){LS.last=now;lsDone();LS.pend={t:now,pk,cl}}
+  LS.prev=pk;LS.bg=LS.bg*.98+Math.sqrt(sq/x.length)*.02;
+  if(LS.pend&&now-LS.pend.t>260)lsDone()}
+function lsMotion(e){const a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null;let m;
+  if(a)m=Math.hypot(a.x,a.y,a.z);else{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;m=Math.abs(Math.hypot(g.x,g.y,g.z)-9.81)}
+  LS.motion=true;if(m>2){LS.jolts.push([performance.now(),m]);if(LS.jolts.length>150)LS.jolts.shift()}}
+function lsDone(){const p=LS.pend;if(!p)return;LS.pend=null;let j=0;LS.jolts.forEach(([t,m])=>{if(t>=p.t-150&&t<=p.t+260&&m>j)j=m});
+  const P=LSP[LS.sens],ok=LS.motion?j>=P.j:p.cl>=P.c;LS.heard++;
+  LS.log.push({t:new Date().toTimeString().slice(0,8),pk:+p.pk.toFixed(2),cl:p.cl,j:+j.toFixed(1),m:LS.motion?1:0,s:LS.sens,ok:ok?1:0});if(LS.log.length>300)LS.log.shift();
+  if(ok&&S.guns[LS.g]&&S.drives[LS.d]){LS.counted++;const t=T(LS.g,LS.d);t.shots++;S.log.push({g:LS.g,d:LS.d,k:"shots",v:1});if(S.log.length>500)S.log.shift();tk(LS.g+"-"+LS.d);save();draw()}
+  lsShow()}
+function lsShow(){const t=S.tally[LS.g+"-"+LS.d];$("lkN").textContent=t?t.shots:0;$("lkT").textContent="shots · "+(S.drives[LS.d]?S.drives[LS.d].name:"");
+  $("lkS").textContent=(LS.motion?"Using sound and recoil.":"Using sound only so far.")+" Keep the phone in your jacket pocket on the side away from the gun.";
+  if(!typing())refresh()}
+function lsLock(v){$("lock").hidden=!v;if(v)lsShow()}
+async function lsStart(g){if(LS.on)return;const md=navigator.mediaDevices,AC=window.AudioContext||window.webkitAudioContext;
+  if(!md||!md.getUserMedia||!AC)return toast("This browser cannot use the microphone");
+  const ctx=new AC();try{ctx.resume()}catch(e){}
+  const DM=window.DeviceMotionEvent,mp=DM&&DM.requestPermission?DM.requestPermission().catch(()=>"denied"):Promise.resolve(DM?"granted":"none");
+  let stream;try{stream=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+  catch(e){try{ctx.close()}catch(x){}return toast("Allow the microphone for this page, then try again")}
+  const m=await mp,src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(1024,1,1),mute=ctx.createGain();
+  mute.gain.value=0;node.onaudioprocess=lsAudio;src.connect(node);node.connect(mute);mute.connect(ctx.destination);
+  Object.assign(LS,{on:true,g,d:S.cur,ctx,stream,node,src,bg:.01,prev:0,last:0,pend:null,jolts:[],motion:false,heard:0,counted:0});
+  if(m==="granted")addEventListener("devicemotion",lsMotion);
+  try{wake()}catch(e){}lsLock(true);refresh()}
+function lsStop(quiet){if(!LS.on)return;lsDone();LS.on=false;removeEventListener("devicemotion",lsMotion);
+  try{LS.node.onaudioprocess=null;LS.node.disconnect();LS.src.disconnect();LS.stream.getTracks().forEach(t=>t.stop());LS.ctx.close()}catch(e){}
+  lsLock(false);refresh();if(!quiet)toast("Stopped listening")}
+function lsHTML(g){if(!navigator.mediaDevices)return "";const mine=LS.on&&LS.g===g&&LS.d===S.cur;
+  return `<div class="lsn"><button class="btn${mine?" pri":""}" data-listen="${g}">${mine?"Stop listening":"Count my shots by sound"}</button>
+  ${mine?`<p class="note">Heard ${LS.heard} ${LS.heard===1?"bang":"bangs"}, counted ${LS.counted}. ${LS.motion?"Using sound and recoil.":"Using sound only so far."}</p><button class="btn" id="lsLockBtn">Lock screen for pocket</button>`
+    :`<p class="note">Trial. Keep the app open and put the phone in a jacket pocket on the side away from the gun. Fix any miscount with Shot +1 or Undo.</p>`}
+  <div class="f"><label>Sensitivity</label><select id="lsSens">${["Low: fewer false counts","Normal","High: catches more"].map((l,i)=>`<option value="${i}" ${i===LS.sens?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${LS.log.length?`<button class="btn" id="lsShare">Share trial log</button>`:""}</div>`}
+{const b=$("lkU");let h=null;const up=()=>{clearTimeout(h);b.classList.remove("hold")};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("hold");h=setTimeout(()=>{up();lsLock(false)},1200)});
+  ["pointerup","pointerleave","pointercancel"].forEach(k=>b.addEventListener(k,up))}
+document.addEventListener("visibilitychange",()=>{if(LS.on&&document.visibilityState==="visible"){try{LS.ctx.resume()}catch(e){}}});
 function tallyHTML(g){const d=S.cur,t=T(g,d);return `<div class="tal"><span><b>${t.shots}</b>shots</span><span><b>${birds(t)}</b>down</span><span><b>${birds(t)?(t.shots/birds(t)).toFixed(1):"–"}</b>per bird</span></div>
   <div class="shot"><button class="btn pri" data-a="shot" data-g="${g}">Shot +1</button><button class="btn" data-a="shot2" data-g="${g}">+2</button></div>
-  <div class="sp">${SP.map(s=>`<button data-a="bird" data-g="${g}" data-s="${s}">${s}<span>${t.sp[s]||0}</span></button>`).join("")}</div>`}
+  <div class="sp">${SP.map(s=>`<button data-a="bird" data-g="${g}" data-s="${s}">${s}<span>${t.sp[s]||0}</span></button>`).join("")}</div>${lsHTML(g)}`}
 function openPeg(p){const d=S.cur,g=gunAt(p,d),pt=D().pegs[p];
   openSheet("Peg "+p,()=>{const r=g<0?"P":role(g,d);let h=`<div class="note" style="margin-bottom:6px">${g<0?"No gun on this peg":esc(S.guns[g].name)+" · "+roleTxt[r]}${me&&pt?" · "+Math.round(dist(me,pt))+" m from you":""}</div>`;
     if(g>=0&&r==="P"&&(!Y.gun||g===Y.gun.g))h+=tallyHTML(g);
@@ -1270,6 +1331,10 @@ document.addEventListener("click",e=>{
   if(id==="bk")dl((S.name||"shoot").replace(/\W+/g,"-")+"-"+S.date+".json",JSON.stringify(S),"application/json");
   if(id==="wipeT")twice("wt",()=>{Y.twipe=1;Y.td={};S.tally={};S.log=[];S.drives.forEach(x=>x.picked="");save();draw();refresh();toast("Tallies cleared")});
   if(id==="wipeA")twice("wa",()=>{Y.twipe=1;Y.td={};const L=S.lib,M=S.master;S=blank();if(L)S.lib=L;if(M)S.master=M;save();draw();refresh();toast("Day reset. Saved drives kept")});
+  const lb=e.target.closest("[data-listen]");
+  if(lb){const g=+lb.dataset.listen;if(Y.gun&&g!==Y.gun.g)return;if(LS.on)lsStop();else lsStart(g);return}
+  if(id==="lsLockBtn"){lsLock(true);return}
+  if(id==="lsShare"){share("Shoot Day shot listening trial\n"+(S.drives[LS.d]?S.drives[LS.d].name:"")+", heard "+LS.heard+", counted "+LS.counted+"\ntime peak overload jolt sensor sens counted\n"+LS.log.map(x=>[x.t,x.pk,x.cl,x.j,x.m,x.s,x.ok].join(" ")).join("\n"));return}
   if(id==="gunOut")twice("go",()=>gunOut());
   if(id==="pinAll"){let k=0;S.guns.forEach(g=>{if(!g.pin){g.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);k++}});save();refresh();toast(k?k+(k===1?" PIN set":" PINs set"):"Every gun already has a PIN")}
   if(id==="libOne"){const dv=D();if(!hasMarks(dv))return toast("Nothing on this drive to save yet");const was=libAt(dv.name)>=0;libPut(dv);save();refresh();toast(dv.name+(was?" updated in saved drives":" saved"))}
@@ -1292,7 +1357,7 @@ document.addEventListener("input",e=>{const el=e.target,ds=el.dataset;if(Y.gun)r
   else if(ds.xn!=null){D().extra[+ds.xn].note=el.value;save();draw()}
   else if(ds.pick!=null){D().picked=el.value;save();header()}
   else if(ds.dnote!=null){D().notes=el.value;save()}});
-document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(Y.gun)return;
+document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;if(el.id==="lsSens"){LS.sens=+el.value;try{localStorage.setItem("shootday-sens",LS.sens)}catch(x){}return}if(Y.gun)return;
   if(ds.gd!=null){S.guns[+ds.gd].draw=Math.min(n(),Math.max(1,+el.value||1));save();draw();refresh()}
   if(ds.ng!=null){const k=+el.value;while(S.guns.length<k)S.guns.push({name:"Gun "+(S.guns.length+1),draw:S.guns.length+1});S.guns.length=k;save();draw();refresh()}
   if(ds.nd!=null){const k=+el.value;while(S.drives.length<k)S.drives.push({name:"Drive "+(S.drives.length+1),notes:"",picked:"",pegs:{},extra:[]});S.drives.length=k;S.cur=Math.min(S.cur,k-1);save();draw();refresh()}

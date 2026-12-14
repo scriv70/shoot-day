@@ -745,6 +745,13 @@ body.gunmode #bar{grid-template-columns:1.6fr 1fr}
 #lkU i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--stone);opacity:.25}
 #lkU.hold i{width:100%;transition:width 1.2s linear}
 .lsn{margin-top:12px;display:grid;gap:8px}.lsn .btn{width:100%}.lsn .note{margin:0}
+#wx{position:absolute;left:calc(var(--sl) + 10px);top:46px;z-index:950;max-width:calc(100% - 92px);display:flex;align-items:center;gap:8px;background:var(--pill);color:var(--stone);border:0;border-radius:999px;padding:4px 14px 4px 4px;min-height:48px;font:400 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-align:left;line-height:1.4;cursor:pointer}
+#wx[hidden]{display:none}
+#wxA{flex:none;width:40px;height:40px;border-radius:50%;background:var(--stone);color:var(--deep);display:grid;place-items:center}
+#wxA svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#wxT{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wxT b{display:block;font-weight:400;font-size:13px;letter-spacing:.06em}
+.wa svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
 .slot{margin-bottom:12px}.slot select{margin-top:6px;width:100%}
 .lib{margin-top:10px;border-top:1px solid var(--line)}.lib>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lib span{flex:1;min-width:0}.lib b{display:block;font:400 17px var(--serif)}.lib small{color:var(--mut);font-size:13px}
@@ -853,6 +860,7 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <div id="map"></div>
 <div id="cross" aria-hidden="true"></div>
 <div id="gps">GPS: waiting</div>
+<button id="wx" type="button" hidden aria-label="Weather"><i id="wxA"></i><span id="wxT"></span></button>
 <div id="fabs">
   <button class="fab" id="fFollow" aria-label="Centre on me">Me</button>
   <button class="fab" id="fFit" aria-label="Show all pegs">Pegs</button>
@@ -1107,7 +1115,7 @@ if(navigator.geolocation){navigator.geolocation.watchPosition(p=>{me=[p.coords.l
 else $("gps").textContent="No GPS on this device";
 
 /* ---- drives ---- */
-const go=d=>{if(LS.on&&d!==LS.d)lsStop(true);S.cur=Math.max(0,Math.min(S.drives.length-1,d));sel=null;closeSheet();draw();save();const pts=Object.values(D().pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})};
+const go=d=>{if(LS.on&&d!==LS.d)lsStop(true);S.cur=Math.max(0,Math.min(S.drives.length-1,d));sel=null;closeSheet();draw();save();wxLoad();const pts=Object.values(D().pegs);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:19})};
 $("dprev").onclick=()=>go(S.cur-1);$("dnext").onclick=()=>go(S.cur+1);$("dsel").onchange=e=>go(+e.target.value);
 
 /* ---- sheet ---- */
@@ -1117,7 +1125,7 @@ function openSheet(title,render,tabs,tab){$("shT").textContent=title;sheetRender
   $("shB").innerHTML=render(sheetTab);$("shB").scrollTop=0;$("sheet").classList.toggle("short",!tabs);$("sheet").classList.add("on")}
 const reveal=pt=>{if(!pt)return;const over=Math.max(0,$("sheet").offsetHeight-$("bar").offsetHeight);try{map.panInside(pt,{paddingTopLeft:[40,56],paddingBottomRight:[40,Math.max(0,Math.min(over+56,$("map").offsetHeight-110))]})}catch(e){}};
 const refresh=()=>{if($("sheet").classList.contains("on")&&sheetRender){const y=$("shB").scrollTop;$("shB").innerHTML=sheetRender(sheetTab);$("shB").scrollTop=y}};
-function closeSheet(){$("sheet").classList.remove("on");sheetRender=null;if(sel){sel=null;draw()}}
+function closeSheet(){$("sheet").classList.remove("on");sheetRender=null;wxOn=false;if(sel){sel=null;draw()}}
 $("shX").onclick=closeSheet;
 $("shTabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;sheetTab=b.dataset.tab;$("shTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("shB").innerHTML=sheetRender(sheetTab);$("shB").scrollTop=0;wire()};
 
@@ -1184,6 +1192,37 @@ function openExtra(i){openSheet(XT[D().extra[i].t],()=>{const x=D().extra[i];if(
   ${x.t==="beat"?`<div class="f" style="margin-top:14px"><label>Beaters' line: ${beatLine(x,pegMid()).len} m</label><div class="row"><button class="btn" style="flex:1" data-bl="${i}:S">Shorter</button><button class="btn" style="flex:1" data-bl="${i}:G">Longer</button></div><div class="row"><button class="btn" style="flex:1" data-bl="${i}:L">Turn left</button><button class="btn" style="flex:1" data-bl="${i}:R">Turn right</button></div><div class="note">With Edit on, drag either end of the line to stretch, shorten or turn it. Drag the middle to move it.</div></div>`:""}
   <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;color:inherit;display:grid;place-items:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener">Walk me there</a><button class="btn" data-rm="e${i}">Remove</button></div>`})}
 $("bMark").onclick=()=>openSheet("Add a marker",()=>`<p class="note">Drops at your GPS position, or at the crosshair if Edit is on. “Birds from here” draws a flight line to the pegs. “Beaters” draws a line you can stretch and turn.</p><div class="mk-pick">${Object.entries(XT).map(([k,v])=>`<button class="btn" data-addx="${k}">${v}</button>`).join("")}</div>`);
+
+/* ---- weather: wind, rain and cloud for the ground around the pegs, from the free Open-Meteo forecast.
+   Kept on the phone so the last reading still shows with no signal. The arrow points the way the wind is blowing. ---- */
+const WK="shootday-wx";let WX=null;try{WX=JSON.parse(localStorage.getItem(WK))}catch(e){}
+const PTS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const compass=d=>PTS[Math.round(d/22.5)%16];
+const hhmm=t=>new Date(t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+const wxAt=()=>{const c=pegMid()||[map.getCenter().lat,map.getCenter().lng];return[+c[0].toFixed(2),+c[1].toFixed(2)]};
+const wxHour=()=>{if(!WX||!WX.j||!WX.j.hourly)return -1;const d=new Date(),p=n=>String(n).padStart(2,"0"),k=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours());return WX.j.hourly.time.findIndex(t=>t.slice(0,13)===k)};
+async function wxLoad(force){if(!navigator.onLine)return;const [la,lo]=wxAt();if(!force&&WX&&WX.la===la&&WX.lo===lo&&Date.now()-WX.at<9e5)return;
+  try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=sunrise,sunset&wind_speed_unit=mph&timezone=auto&forecast_days=2");
+    if(!r.ok)return;const j=await r.json();if(!j.current||!j.hourly)return;WX={at:Date.now(),la,lo,j};try{localStorage.setItem(WK,JSON.stringify(WX))}catch(e){}wxShow();if(wxOn&&!typing())refresh()}catch(e){}}
+/* the reading for this hour: live values while fresh, the forecast for the hour once the reading is old */
+function wxNowVals(){const j=WX.j,i=wxHour(),h=j.hourly,old=Date.now()-WX.at>27e5,c=j.current;
+  const v=old&&i>=0?{t:h.temperature_2m[i],cc:h.cloud_cover[i],ws:h.wind_speed_10m[i],wd:h.wind_direction_10m[i],wg:h.wind_gusts_10m[i]}:{t:c.temperature_2m,cc:c.cloud_cover,ws:c.wind_speed_10m,wd:c.wind_direction_10m,wg:c.wind_gusts_10m};
+  v.rp=i>=0&&h.precipitation_probability?h.precipitation_probability[i]:null;v.old=old;return v}
+function wxShow(){const b=$("wx");if(!WX||!WX.j||!WX.j.current){b.hidden=true;return}const v=wxNowVals();b.hidden=false;
+  $("wxA").innerHTML=arrow((v.wd+180)%360);
+  $("wxT").innerHTML="<b>"+compass(v.wd)+" "+Math.round(v.ws)+" mph · gusts "+Math.round(v.wg)+"</b>"+(v.rp!=null?"Rain "+v.rp+"% · ":"")+"Cloud "+Math.round(v.cc)+"% · "+Math.round(v.t)+"°"+(v.old?" · from "+hhmm(WX.at):"")}
+let wxOn=false;
+function wxHTML(){if(!WX||!WX.j)return '<p class="note">No weather yet. It needs a signal the first time.</p><button class="btn" id="wxNow">Try again</button>';
+  const j=WX.j,h=j.hourly,v=wxNowVals(),i0=Math.max(0,wxHour()),rows=[];
+  for(let i=i0;i<Math.min(h.time.length,i0+10);i++)rows.push(`<tr><td>${h.time[i].slice(11,16)}</td><td><span class="wa">${arrow((h.wind_direction_10m[i]+180)%360)}</span>${compass(h.wind_direction_10m[i])} ${Math.round(h.wind_speed_10m[i])}</td><td class="r">${Math.round(h.wind_gusts_10m[i])}</td><td class="r">${h.precipitation_probability?h.precipitation_probability[i]+"%":"–"}${h.precipitation[i]?" · "+h.precipitation[i]+" mm":""}</td><td class="r">${Math.round(h.cloud_cover[i])}%</td><td class="r">${Math.round(h.temperature_2m[i])}°</td></tr>`);
+  const sr=j.daily&&j.daily.sunrise&&j.daily.sunrise[0],ss=j.daily&&j.daily.sunset&&j.daily.sunset[0];
+  return `<div class="stats"><div class="stat big"><div class="num">${Math.round(v.ws)} mph</div><small>Wind from the ${compass(v.wd)} · gusts ${Math.round(v.wg)}</small></div><div class="stat"><div class="num">${v.rp!=null?v.rp+"%":"–"}</div><small>Chance of rain this hour</small></div></div>
+  <p class="note">The arrow on the map points the way the wind is blowing. Cloud ${Math.round(v.cc)}%, ${Math.round(v.t)}°.${sr&&ss?" Sunrise "+sr.slice(11,16)+", sunset "+ss.slice(11,16)+".":""}</p>
+  <h3>Hour by hour</h3><div class="scroll"><table><tr><th>Time</th><th>Wind mph</th><th class="r">Gusts</th><th class="r">Rain</th><th class="r">Cloud</th><th class="r">Temp</th></tr>${rows.join("")}</table></div>
+  <p class="note" style="margin-top:10px">Forecast for the area around the pegs, not a gauge on the peg. Updated ${hhmm(WX.at)}${Date.now()-WX.at>27e5?", which is a while ago. It refreshes when there is signal":""}.</p><button class="btn" id="wxNow" style="width:100%">Refresh</button>`}
+$("wx").onclick=()=>{wxOn=true;openSheet("Weather",wxHTML);wxLoad()};
+setInterval(()=>{if(document.visibilityState==="visible"){wxLoad();wxShow()}},3e5);
+addEventListener("online",()=>wxLoad());
 
 /* ---- menu ---- */
 const TABS=[["where","Who's where"],["team","Team & draw"],["rot","Rotation"],["bag","Bag"],["day","Checklist"],["data","Save & share"]];
@@ -1336,6 +1375,7 @@ document.addEventListener("click",e=>{
   if(lb){const g=+lb.dataset.listen;if(Y.gun&&g!==Y.gun.g)return;if(LS.on)lsStop();else lsStart(g);return}
   if(id==="lsLockBtn"){lsLock(true);return}
   if(id==="lsShare"){share("Shoot Day shot listening trial\n"+(S.drives[LS.d]?S.drives[LS.d].name:"")+", heard "+LS.heard+", counted "+LS.counted+"\ntime peak overload jolt sensor sens counted\n"+LS.log.map(x=>[x.t,x.pk,x.cl,x.j,x.m,x.s,x.ok].join(" ")).join("\n"));return}
+  if(id==="wxNow"){toast(navigator.onLine?"Refreshing weather":"No signal");wxLoad(true);return}
   if(id==="gunOut")twice("go",()=>gunOut());
   if(id==="pinAll"){let k=0;S.guns.forEach(g=>{if(!g.pin){g.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);k++}});save();refresh();toast(k?k+(k===1?" PIN set":" PINs set"):"Every gun already has a PIN")}
   if(id==="libOne"){const dv=D();if(!hasMarks(dv))return toast("Nothing on this drive to save yet");const was=libAt(dv.name)>=0;libPut(dv);save();refresh();toast(dv.name+(was?" updated in saved drives":" saved"))}
@@ -1381,6 +1421,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 offCount();
 
 draw();
+wxShow();wxLoad();
 if(!Y.gun&&!Object.keys(D().pegs).length)setTimeout(()=>toast("Walk to peg 1 and tap “Peg 1 where I stand”"),800);
 }
 </script>

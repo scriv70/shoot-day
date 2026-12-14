@@ -1,0 +1,25 @@
+# Keeps the Shoot Day database awake. Supabase's free plan puts a project to sleep after about a week
+# with no use, which would stop logins and syncing between shoot days. This asks it one harmless
+# question twice a day (a login with a name that does not exist), which reads nothing and changes nothing.
+name: Keep database awake
+on:
+  schedule:
+    - cron: '17 5,17 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' \
+              -H "apikey: sb_publishable_xUehDS4dldhbYwqXdMMEyg_Xsm-V4qr" -H "Content-Type: application/json" \
+              -X POST "https://kapmdidccqccothcwmqb.supabase.co/rest/v1/rpc/gun_enter" \
+              -d '{"p_name":"keep-awake","p_pin":"0"}')
+            echo "try $i: $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "Database did not answer"; exit 1

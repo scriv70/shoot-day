@@ -1184,7 +1184,7 @@ function lsDone(){const p=LS.pend;if(!p)return;LS.pend=null;let j=0;LS.jolts.for
   if(ok&&S.guns[LS.g]&&S.drives[LS.d]){LS.counted++;const t=T(LS.g,LS.d);t.shots++;S.log.push({g:LS.g,d:LS.d,k:"shots",v:1});if(S.log.length>500)S.log.shift();tk(LS.g+"-"+LS.d);save();draw()}
   lsShow()}
 function lsShow(){const t=S.tally[LS.g+"-"+LS.d];$("lkN").textContent=t?t.shots:0;$("lkT").textContent="shots · "+(S.drives[LS.d]?S.drives[LS.d].name:"");
-  $("lkS").textContent=(LS.motion?"Using sound and recoil.":"Using sound only so far.")+" Keep the phone in your jacket pocket on the side away from the gun.";
+  $("lkS").textContent=(LS.motion?"Using sound and recoil.":"Using sound only so far.")+" Keep the phone in a jacket pocket on the side you shoulder your gun, clear of where the stock sits.";
   if(!typing())refresh()}
 function lsLock(v){$("lock").hidden=!v;if(v)lsShow()}
 async function lsStart(g){if(LS.on)return;const md=navigator.mediaDevices,AC=window.AudioContext||window.webkitAudioContext;
@@ -1204,7 +1204,7 @@ function lsStop(quiet){if(!LS.on)return;lsDone();LS.on=false;removeEventListener
 function lsHTML(g){if(!navigator.mediaDevices)return "";const mine=LS.on&&LS.g===g&&LS.d===S.cur;
   return `<div class="lsn"><button class="btn${mine?" pri":""}" data-listen="${g}">${mine?"Stop listening":"Count my shots by sound"}</button>
   ${mine?`<p class="note">Heard ${LS.heard} ${LS.heard===1?"bang":"bangs"}, counted ${LS.counted}. ${LS.motion?"Using sound and recoil.":"Using sound only so far."}</p><button class="btn" id="lsLockBtn">Lock screen for pocket</button>`
-    :`<p class="note">Trial. Keep the app open and put the phone in a jacket pocket on the side away from the gun. Fix any miscount with Shot +1 or −1.</p>`}
+    :`<p class="note">Trial. Keep the app open and put the phone in a jacket pocket on the side you shoulder your gun, clear of where the stock sits. Fix any miscount with Shot +1 or −1.</p>`}
   <div class="f"><label>Sensitivity</label><select id="lsSens">${["Low: fewer false counts","Normal","High: catches more"].map((l,i)=>`<option value="${i}" ${i===LS.sens?"selected":""}>${l}</option>`).join("")}</select></div>
   ${LS.log.length?`<button class="btn" id="lsShare">Share trial log</button>`:""}</div>`}
 {const b=$("lkU");let h=null;const up=()=>{clearTimeout(h);b.classList.remove("hold")};
